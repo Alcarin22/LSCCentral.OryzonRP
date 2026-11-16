@@ -584,31 +584,9 @@ public class FacturaService {
             );
         }
 
-        int precioUnitario =
-                itemCatalogo
-                        .getPrecio()
-                        .setScale(
-                                0,
-                                RoundingMode.HALF_UP
-                        )
-                        .intValue();
-
-        int subtotal =
-                precioUnitario
-                        * cantidad;
-
-        boolean lspd =
-                Boolean.TRUE.equals(
-                        request.getLspd()
-                );
-
-        if (lspd) {
-
-            subtotal =
-                    (int) Math.round(
-                            subtotal * 0.50
-                    );
-        }
+        boolean lspd = Boolean.TRUE.equals(request.getLspd());
+        int precioUnitario = calcularPrecioUnitarioItem(itemCatalogo, lspd);
+        int subtotal = precioUnitario * cantidad;
 
         FacturaItem linea =
                 new FacturaItem();
@@ -1315,33 +1293,15 @@ public class FacturaService {
             );
         }
 
-        int total =
-                item
-                        .getPrecio()
-                        .multiply(
-                                BigDecimal.valueOf(
-                                        cantidad
-                                )
-                        )
-                        .setScale(
-                                0,
-                                RoundingMode.HALF_UP
-                        )
-                        .intValue();
+        return calcularPrecioUnitarioItem(item, Boolean.TRUE.equals(request.getLspd())) * cantidad;
+    }
 
-        if (
-                Boolean.TRUE.equals(
-                        request.getLspd()
-                )
-        ) {
-
-            total =
-                    (int) Math.round(
-                            total * 0.90
-                    );
+    private int calcularPrecioUnitarioItem(Item item, boolean lspd) {
+        String nombre = normalizar(item.getNombre());
+        if (lspd && nombre.contains("kit") && nombre.contains("reparacion")) {
+            return 500;
         }
-
-        return total;
+        return item.getPrecio().setScale(0, RoundingMode.HALF_UP).intValue();
     }
 
     private Item buscarItem(
