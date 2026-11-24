@@ -15,6 +15,7 @@ import {
 } from 'rxjs';
 
 import { finalize } from 'rxjs/operators';
+import { FichajeTallerService, FichajeTallerResponse } from '../../core/services/fichaje-taller.service';
 
 import {
   SessionEmpleado,
@@ -78,6 +79,31 @@ export class DashboardComponent implements OnInit, OnDestroy {
     minutosTrabajados: null as number | null
   };
 
+  fichajeTaller: FichajeTallerResponse = {
+    abierto: false, fechaHoraApertura: null, fechaHoraCierre: null,
+    minutosAbierto: null, empleadosActivos: 0
+  };
+
+  get fechaFichajeTaller(): string | null {
+    return this.fichajeTaller.fechaHoraApertura?.split('T')[0] ?? null;
+  }
+
+  get plantillaFichajeTaller(): string {
+    return [
+      `FECHA: ${this.formatearFechaUltimoTurno(this.fichajeTaller.fechaHoraApertura?.split('T')[0] ?? null)}`,
+      `HORA DE APERTURA: ${this.formatearHoraBackend(this.fichajeTaller.fechaHoraApertura)}`,
+      `HORA DE CIERRE: ${this.formatearHoraBackend(this.fichajeTaller.fechaHoraCierre)}`,
+      `HORAS TOTALES: ${this.formatearMinutosUltimoTurno(this.fichajeTaller.minutosAbierto)}`
+    ].join('\n');
+  }
+
+  copiarFichajeTaller(): void {
+    if (!this.fichajeTaller.fechaHoraApertura) return;
+    navigator.clipboard.writeText(this.plantillaFichajeTaller)
+      .then(() => this.toastService.success('Fichaje del taller copiado.'))
+      .catch(() => this.toastService.error('No se pudo copiar el fichaje del taller.'));
+  }
+
   resumenSemana = {
     horasRegistradas: '0h 0m',
     diasTrabajados: 0,
@@ -98,11 +124,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private fechaEntrada: Date | null = null;
 
   private requestVersion = 0;
+  private tallerRefreshSub?: Subscription;
 
   constructor(
     private sessionService: SessionService,
     private dashboardService: DashboardService,
     private fichajeService: FichajeService,
+    private fichajeTallerService: FichajeTallerService,
     private cdr: ChangeDetectorRef,
     private toastService: ToastService
   ) {}
@@ -131,6 +159,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
           if (empleadoSesion) {
             this.cargarDashboardCompleto();
+            this.actualizarFichajeTaller();
+            this.tallerRefreshSub?.unsubscribe();
+            this.tallerRefreshSub = interval(30000).subscribe(() => this.actualizarFichajeTaller());
           }
         }
       );
@@ -141,6 +172,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.sub?.unsubscribe();
 
     this.timerSub?.unsubscribe();
+    this.tallerRefreshSub?.unsubscribe();
   }
 
   get esRangoSeguridad(): boolean {
@@ -296,6 +328,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
             setTimeout(
               () => {
                 this.cargarDashboardCompleto();
+                this.actualizarFichajeTaller();
               },
               700
             );
@@ -314,6 +347,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
           );
         }
       });
+  }
+
+  private actualizarFichajeTaller(): void {
+    this.fichajeTallerService.obtenerEstado().subscribe({
+      next: estado => { this.fichajeTaller = estado; this.cdr.detectChanges(); },
+      error: error => console.error('Error cargando fichaje del taller:', error)
+    });
   }
 
   private cargarDashboardCompleto(): void {

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.taller.backend.dto.FichajeListadoResponse;
 import com.taller.backend.dto.FichajeResponse;
@@ -24,20 +25,26 @@ public class FichajeService {
     private final FichajeRepository fichajeRepository;
     private final EmpleadoRepository empleadoRepository;
     private final PrimasService primasService;
+    private final FichajeTallerService fichajeTallerService;
 
     public FichajeService(
             FichajeRepository fichajeRepository,
             EmpleadoRepository empleadoRepository,
-            PrimasService primasService
+            PrimasService primasService,
+            FichajeTallerService fichajeTallerService
     ) {
         this.fichajeRepository = fichajeRepository;
         this.empleadoRepository = empleadoRepository;
         this.primasService = primasService;
+        this.fichajeTallerService = fichajeTallerService;
     }
 
+    @Transactional
     public FichajeResponse toggleFichaje(String discordId, Boolean fichajeSeguridadSolicitado) {
         Empleado empleado = empleadoRepository.findByDiscordId(discordId)
                 .orElseThrow(() -> new RuntimeException("Empleado no encontrado"));
+
+        fichajeTallerService.bloquearOperaciones();
 
         Fichaje fichajeAbierto = fichajeRepository
                 .findFirstByEmpleadoIdAndFechaHoraSalidaIsNullOrderByFechaHoraEntradaDesc(empleado.getId())
@@ -54,7 +61,8 @@ public class FichajeService {
             nuevoFichaje.setMinutosTrabajados(null);
             nuevoFichaje.setTipoServicio(tipoServicio);
 
-            fichajeRepository.save(nuevoFichaje);
+            fichajeRepository.saveAndFlush(nuevoFichaje);
+            fichajeTallerService.sincronizar(ahora);
 
             FichajeResponse response = new FichajeResponse();
             response.setFichajeActivo(true);
@@ -75,7 +83,8 @@ public class FichajeService {
 
         fichajeAbierto.setFechaHoraSalida(ahora);
         fichajeAbierto.setMinutosTrabajados(Math.max(minutos, 0));
-        fichajeRepository.save(fichajeAbierto);
+        fichajeRepository.saveAndFlush(fichajeAbierto);
+        fichajeTallerService.sincronizar(ahora);
 
         primasService.recalcularPrimaEmpleadoSemana(
                 empleado.getId(),

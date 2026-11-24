@@ -10,6 +10,11 @@ import java.util.Optional;
 
 public interface FichajeRepository extends JpaRepository<Fichaje, Long> {
 
+    long countByFechaHoraSalidaIsNull();
+
+    Optional<Fichaje> findFirstByFechaHoraSalidaIsNullOrderByFechaHoraEntradaAsc();
+
+
     Optional<Fichaje> findFirstByEmpleadoIdAndFechaHoraSalidaIsNullOrderByFechaHoraEntradaDesc(
             Long empleadoId
     );
