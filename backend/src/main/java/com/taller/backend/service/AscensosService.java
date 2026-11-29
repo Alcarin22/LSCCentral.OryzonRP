@@ -24,117 +24,60 @@ public class AscensosService {
 
     private static final ZoneId ZONA_MADRID = ZoneId.of("Europe/Madrid");
     private final FichajeRepository fichajeRepository;
+    private final com.taller.backend.repository.ReglaAscensoRepository reglas;
+    private final com.taller.backend.repository.RangoRepository rangos;
 
-    public AscensosService(FichajeRepository fichajeRepository) {
+    public AscensosService(FichajeRepository fichajeRepository,
+            com.taller.backend.repository.ReglaAscensoRepository reglas,
+            com.taller.backend.repository.RangoRepository rangos) {
         this.fichajeRepository = fichajeRepository;
+        this.reglas = reglas;
+        this.rangos = rangos;
     }
 
     public EvaluacionAscenso evaluar(Empleado empleado) {
-        if (empleado == null || !Boolean.TRUE.equals(empleado.getActivo()) || empleado.getRango() == null) {
-            return ninguno();
-        }
-        String rango = normalizar(empleado.getRango().getNombre());
+        if (empleado == null || !Boolean.TRUE.equals(empleado.getActivo()) || empleado.getRango() == null) return ninguno();
+        var regla = reglas.findByOrigenId(empleado.getRango().getId()).orElse(null);
+        if (regla == null) return ninguno();
+        var destino = rangos.findById(regla.getDestinoId()).orElse(null);
+        if (destino == null || destino.getNivel() <= empleado.getRango().getNivel()
+                || destino.getConfiguracion() == null || !Boolean.TRUE.equals(destino.getConfiguracion().getActivo())) return ninguno();
+        String nombre = destino.getNombre();
+        if (!Boolean.TRUE.equals(regla.getAutomatico())) return new EvaluacionAscenso(EstadoAscenso.NINGUNO, nombre, null, "Ascenso manual");
         LocalDate hoy = LocalDate.now(ZONA_MADRID);
-
-        if (rango.equals("aprendiz")) return evaluarAprendiz(empleado, hoy);
-        if (rango.equals("mecanico")) return evaluarSemanas(empleado, hoy, 10, "Mecánico Experimentado");
-        if (rango.equals("mecanico experimentado")) return evaluarSemanas(empleado, hoy, 12, "Mecánico Experimentado +");
-        return ninguno();
-    }
-
-    private EvaluacionAscenso evaluarAprendiz(Empleado empleado, LocalDate hoy) {
-        // Un Aprendiz todavía no ha tenido un ascenso real. Por eso, aunque
-        // fechaContratacion y fechaUltimoAscenso coincidan, para este rango
-        // SIEMPRE usamos fechaContratacion como referencia.
-        LocalDate contratacion = empleado.getFechaContratacion();
-        if (contratacion == null) {
-            return new EvaluacionAscenso(
-                    EstadoAscenso.NINGUNO,
-                    "Mecánico",
-                    null,
-                    "Falta fecha de contratación"
-            );
-        }
-
-        // Deben cumplirse 7 días naturales completos desde la contratación.
-        LocalDate fechaMinimaAntiguedad = contratacion.plusDays(7);
-        boolean cumpleDias = !hoy.isBefore(fechaMinimaAntiguedad);
-
-        // Además debe haber acumulado al menos 7 horas desde su contratación.
-        // Esta búsqueda solo llega hasta la fecha actual del sistema (Madrid).
-        LocalDate fechaHoras = fechaEnQueAlcanzaMinutos(
-                empleado.getId(),
-                contratacion,
-                hoy,
-                7 * 60
-        );
-        boolean cumpleHoras = fechaHoras != null;
-
-        if (!cumpleDias || !cumpleHoras) {
-            return new EvaluacionAscenso(
-                    EstadoAscenso.NINGUNO,
-                    "Mecánico",
-                    null,
-                    "Requiere 7 días naturales y 7 h trabajadas"
-            );
-        }
-
-        // Los requisitos se consideran completados cuando se cumple el último
-        // de los dos: antigüedad mínima u horas mínimas.
-        LocalDate requisitosCumplidos = fechaHoras.isAfter(fechaMinimaAntiguedad)
-                ? fechaHoras
-                : fechaMinimaAntiguedad;
-
-        // El ascenso se oficializa el primer lunes POSTERIOR al momento en el
-        // que se completaron ambos requisitos. Hasta entonces: amarillo.
-        // Desde ese lunes, mientras Discord siga indicando Aprendiz: verde.
-        LocalDate lunesAscenso = siguienteLunesEstricto(requisitosCumplidos);
-        EstadoAscenso estado = !hoy.isBefore(lunesAscenso)
-                ? EstadoAscenso.ASCENSO_PENDIENTE
-                : EstadoAscenso.REQUISITOS_CUMPLIDOS;
-
-        return new EvaluacionAscenso(
-                estado,
-                "Mecánico",
-                lunesAscenso,
-                "7 días naturales y 7 h completados"
-        );
-    }
-
-    private EvaluacionAscenso evaluarSemanas(Empleado empleado, LocalDate hoy, int horasMinimas, String siguienteRango) {
-        LocalDate ultimoAscenso = empleado.getFechaUltimoAscenso();
-        if (ultimoAscenso == null) return new EvaluacionAscenso(EstadoAscenso.NINGUNO, siguienteRango, null, "Falta fecha del último ascenso");
-
-        // Los ascensos se oficializan en lunes. Si la fecha del último ascenso es lunes,
-        // esa misma semana cuenta como la primera semana del nuevo rango.
-        // Si por datos históricos la fecha no fuese lunes, empezamos en el lunes siguiente.
-        LocalDate primerLunes = ultimoAscenso.getDayOfWeek() == DayOfWeek.MONDAY
-                ? ultimoAscenso
-                : ultimoAscenso.with(TemporalAdjusters.next(DayOfWeek.MONDAY));
-        LocalDate semana = primerLunes;
-        LocalDate segundaSemanaValida = null;
-        boolean anteriorValida = false;
-
-        while (!semana.isAfter(hoy)) {
-            LocalDate fin = semana.plusDays(6);
-            LocalDate finEvaluacion = fin.isAfter(hoy) ? hoy : fin;
-            int minutos = minutosEntre(empleado.getId(), semana.atStartOfDay(), finEvaluacion.atTime(LocalTime.MAX));
-            boolean valida = minutos >= horasMinimas * 60;
-            if (valida && anteriorValida) {
-                segundaSemanaValida = semana;
-                break;
+        LocalDate inicio = normalizar(empleado.getRango().getNombre()).equals("aprendiz")
+                ? empleado.getFechaContratacion() : empleado.getFechaUltimoAscenso();
+        if (inicio == null || inicio.isAfter(hoy)) return new EvaluacionAscenso(EstadoAscenso.NINGUNO, nombre, null, "Falta fecha de referencia válida");
+        LocalDate antiguedad = inicio.plusDays(regla.getDiasMinimos());
+        int minutos = regla.getMinutosMinimos();
+        LocalDate fechaAscenso = null;
+        String detalle;
+        if ("ACUMULADAS".equals(regla.getModoHoras())) {
+            detalle = regla.getDiasMinimos() + " días y " + minutos + " minutos acumulados";
+            LocalDate horas = minutos == 0 ? inicio : fechaEnQueAlcanzaMinutos(empleado.getId(), inicio, hoy, minutos);
+            if (horas != null && !hoy.isBefore(antiguedad)) fechaAscenso = siguienteLunesEstricto(horas.isAfter(antiguedad) ? horas : antiguedad);
+        } else if ("SEMANAS".equals(regla.getModoHoras()) && regla.getSemanasConsecutivas() > 0) {
+            detalle = regla.getSemanasConsecutivas() + " semanas consecutivas de " + minutos + " minutos y " + regla.getDiasMinimos() + " días";
+            LocalDate semana = inicio.with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY));
+            int consecutivas = 0;
+            while (!semana.isAfter(hoy)) {
+                LocalDate fin = semana.plusDays(6);
+                LocalDate corte = fin.isAfter(hoy) ? hoy : fin;
+                int trabajados = minutosEntre(empleado.getId(), semana.atStartOfDay(), corte.atTime(LocalTime.MAX));
+                consecutivas = trabajados >= minutos ? consecutivas + 1 : 0;
+                if (consecutivas >= regla.getSemanasConsecutivas()) {
+                    LocalDate lunes = semana.plusWeeks(1);
+                    // La semana en curso puede quedar amarilla antes de su cierre.
+                    fechaAscenso = antiguedad.isAfter(lunes) ? antiguedad.with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY)) : lunes;
+                    break;
+                }
+                semana = semana.plusWeeks(1);
             }
-            anteriorValida = valida;
-            semana = semana.plusWeeks(1);
-        }
-
-        if (segundaSemanaValida == null) {
-            return new EvaluacionAscenso(EstadoAscenso.NINGUNO, siguienteRango, null, "Requiere 2 semanas consecutivas de " + horasMinimas + " h");
-        }
-
-        LocalDate fechaAscenso = segundaSemanaValida.plusWeeks(1); // lunes siguiente a la segunda semana
-        EstadoAscenso estado = !hoy.isBefore(fechaAscenso) ? EstadoAscenso.ASCENSO_PENDIENTE : EstadoAscenso.REQUISITOS_CUMPLIDOS;
-        return new EvaluacionAscenso(estado, siguienteRango, fechaAscenso, "2 semanas consecutivas de " + horasMinimas + " h completadas");
+        } else return ninguno();
+        if (fechaAscenso == null) return new EvaluacionAscenso(EstadoAscenso.NINGUNO, nombre, null, "Requiere " + detalle);
+        if (hoy.isBefore(antiguedad) && !"SEMANAS".equals(regla.getModoHoras())) return new EvaluacionAscenso(EstadoAscenso.NINGUNO, nombre, null, "Requiere " + detalle);
+        return new EvaluacionAscenso(hoy.isBefore(fechaAscenso) ? EstadoAscenso.REQUISITOS_CUMPLIDOS : EstadoAscenso.ASCENSO_PENDIENTE,
+                nombre, fechaAscenso, detalle);
     }
 
     private LocalDate fechaEnQueAlcanzaMinutos(Long empleadoId, LocalDate inicio, LocalDate fin, int objetivoMinutos) {
