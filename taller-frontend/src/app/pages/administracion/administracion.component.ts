@@ -99,13 +99,8 @@ export class AdministracionComponent implements OnInit {
   }
 
   puedeAcceder(): boolean {
-    const nombreRango = (this.empleadoSesion?.rango?.nombre ?? '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .trim()
-      .toLowerCase();
 
-    return ['dueno', 'jefe mecanico', 'jefe de mecanica', 'jefe seguridad', 'jefe de seguridad'].includes(nombreRango);
+    return this.sessionService.getEmpleado()?.rango?.accesoAdministracion === true;
   }
 
   setTab(tab: AdminTab): void {

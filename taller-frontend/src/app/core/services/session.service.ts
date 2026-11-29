@@ -25,6 +25,7 @@ export interface SessionEmpleado {
     id: number;
     nombre: string;
     nivel: number;
+    accesoAdministracion?: boolean;
   };
 }
 

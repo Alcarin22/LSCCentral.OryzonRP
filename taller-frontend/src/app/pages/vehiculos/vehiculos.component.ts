@@ -37,8 +37,7 @@ export class VehiculosComponent implements OnInit {
   get puedeEditar(): boolean {
     const empleado = this.session.getEmpleado();
     if (!this.session.isLogged() || !empleado) return false;
-    const rango = (empleado.rango?.nombre ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
-    return ['dueno', 'jefe mecanico', 'jefe de mecanica', 'jefe seguridad', 'jefe de seguridad'].includes(rango);
+    return this.session.getEmpleado()?.rango?.accesoAdministracion === true;
   }
 
   constructor(

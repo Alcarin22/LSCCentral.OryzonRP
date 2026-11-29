@@ -21,6 +21,13 @@ public class Rango {
     @Column(nullable = false)
     private Integer nivel;
 
+    @jakarta.persistence.OneToOne(fetch = jakarta.persistence.FetchType.EAGER)
+    @jakarta.persistence.JoinColumn(name = "id", referencedColumnName = "rango_id", insertable = false, updatable = false)
+    private RangoConfiguracion configuracion;
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public RangoConfiguracion getConfiguracion() { return configuracion; }
+
     public Long getId() {
         return id;
     }
@@ -34,7 +41,7 @@ public class Rango {
     }
 
     public Integer getNivel() {
-        return com.taller.backend.security.PermisosRango.prioridad(this);
+        return nivel;
     }
 
     public void setNivel(Integer nivel) {

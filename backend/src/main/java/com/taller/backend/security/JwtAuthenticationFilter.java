@@ -98,7 +98,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                             )
                             .orElse(null);
 
-            if (empleado == null) {
+            if (empleado == null || !PermisosRango.activo(empleado.getRango())) {
                 SecurityContextHolder.clearContext();
 
                 filterChain.doFilter(request, response);

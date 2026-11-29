@@ -13,13 +13,7 @@ export const adminGuard: CanActivateFn = () => {
     return router.createUrlTree(['/login']);
   }
 
-  const nombreRango = (empleado?.rango?.nombre ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim()
-    .toLowerCase();
-
-  if (['dueno', 'jefe mecanico', 'jefe de mecanica', 'jefe seguridad', 'jefe de seguridad'].includes(nombreRango)) {
+  if (empleado?.rango?.accesoAdministracion === true) {
     return true;
   }
 

@@ -694,68 +694,19 @@ public class SecurityConfig {
             return Optional.empty();
         }
 
-        boolean tieneRolEncargado = encargadoRoleId != null
-                && !encargadoRoleId.isBlank()
-                && memberData.roleIds().contains(encargadoRoleId);
-
-        Map<String, String> rolesServidor =
-                obtenerRolesServidorConBot();
-
-        if (
-                rolesServidor.isEmpty() && !tieneRolEncargado
-        ) {
-
-            return Optional.empty();
-        }
-
-        List<String> nombresRolesUsuario =
-                memberData
-                        .roleIds()
-                        .stream()
-                        .map(
-                                rolesServidor::get
-                        )
-                        .filter(
-                                nombre ->
-                                        nombre != null
-                                                && !nombre.isBlank()
-                        )
-                        .toList();
-
-        if (
-                nombresRolesUsuario
-                        .isEmpty() && !tieneRolEncargado
-        ) {
-
-            return Optional.empty();
-        }
-
-        List<Rango> rangos =
-                rangoRepository
-                        .findAll();
-
-        return rangos
-                .stream()
-                .filter(
-                        rango ->
-                                (tieneRolEncargado && "encargado".equals(normalizar(rango.getNombre()))) || nombresRolesUsuario
-                                        .stream()
-                                        .anyMatch(
-                                                nombreRolDiscord ->
-                                                        normalizar(
-                                                                nombreRolDiscord
-                                                        ).equals(
-                                                                normalizar(
-                                                                        rango.getNombre()
-                                                                )
-                                                        )
-                                        )
-                )
-                .max(
-                        Comparator.comparingInt(
-                                rango -> com.taller.backend.security.PermisosRango.prioridad(rango)
-                        )
-                );
+        Map<String, String> rolesServidor = obtenerRolesServidorConBot();
+        return rangoRepository.findAll().stream()
+                .filter(PermisosRango::activo)
+                .filter(rango -> {
+                    String id = rango.getConfiguracion().getDiscordRoleId();
+                    if (id != null && !id.isBlank()) return memberData.roleIds().contains(id);
+                    return memberData.roleIds().stream().map(rolesServidor::get)
+                            .filter(java.util.Objects::nonNull)
+                            .anyMatch(nombre -> normalizar(nombre).equals(normalizar(rango.getNombre())));
+                })
+                .max(Comparator.comparingInt(PermisosRango::prioridad)
+                        .thenComparing(r -> !PermisosRango.esAdmin(r))
+                        .thenComparing(Rango::getId));
     }
 
     private Map<String, String> obtenerRolesServidorConBot() {
@@ -935,6 +886,8 @@ public class SecurityConfig {
                         .getRango()
                         .getNivel()
         );
+
+        rango.put("accesoAdministracion", PermisosRango.esAdmin(empleado.getRango()));
 
         String avatarUrl =
                 avatar != null

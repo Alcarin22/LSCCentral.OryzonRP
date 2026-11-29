@@ -2,6 +2,9 @@ package com.taller.backend.dto;
 
 public class SesionRangoResponse {
 
+    private boolean accesoAdministracion;
+    public boolean isAccesoAdministracion() { return accesoAdministracion; }
+    public void setAccesoAdministracion(boolean value) { accesoAdministracion = value; }
     private Long id;
     private String nombre;
     private Integer nivel;

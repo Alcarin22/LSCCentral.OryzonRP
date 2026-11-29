@@ -42,6 +42,7 @@ public class EmpleadoSesionService {
             rango.setNombre(empleado.getRango().getNombre());
             rango.setNivel(empleado.getRango().getNivel());
 
+            rango.setAccesoAdministracion(com.taller.backend.security.PermisosRango.esAdmin(empleado.getRango()));
             response.setRango(rango);
         }
 

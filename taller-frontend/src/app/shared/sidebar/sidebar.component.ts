@@ -45,13 +45,8 @@ export class SidebarComponent implements OnInit {
   }
 
   puedeVerAdministracion(): boolean {
-    const nombreRango = (this.empleado?.rango?.nombre ?? '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .trim()
-      .toLowerCase();
 
-    return ['dueno', 'jefe mecanico', 'jefe de mecanica', 'jefe seguridad', 'jefe de seguridad'].includes(nombreRango);
+    return this.sessionService.getEmpleado()?.rango?.accesoAdministracion === true;
   }
 
   logout(): void {
