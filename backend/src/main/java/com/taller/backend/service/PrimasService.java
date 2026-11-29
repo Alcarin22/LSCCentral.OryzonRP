@@ -49,19 +49,22 @@ public class PrimasService {
     private final FacturaRepository facturaRepository;
     private final PrimaRepository primaRepository;
     private final AscensosService ascensosService;
+    private final EconomiaService economiaService;
 
     public PrimasService(
             EmpleadoRepository empleadoRepository,
             FichajeRepository fichajeRepository,
             FacturaRepository facturaRepository,
             PrimaRepository primaRepository,
-            AscensosService ascensosService
+            AscensosService ascensosService,
+            EconomiaService economiaService
     ) {
         this.empleadoRepository = empleadoRepository;
         this.fichajeRepository = fichajeRepository;
         this.facturaRepository = facturaRepository;
         this.primaRepository = primaRepository;
         this.ascensosService = ascensosService;
+        this.economiaService = economiaService;
     }
 
     @Transactional
@@ -199,6 +202,12 @@ public class PrimasService {
         LocalDate finSemana =
                 inicioSemana.plusDays(6);
 
+        var existente = primaRepository.findByEmpleadoIdAndSemana(empleadoId, semana);
+        if (existente.isPresent() && (Boolean.TRUE.equals(existente.get().getPagada())
+                || finSemana.isBefore(LocalDate.now(ZONA_MADRID)))) {
+            return existente.get();
+        }
+
         LocalDateTime inicioDT =
                 inicioSemana.atStartOfDay();
 
@@ -247,21 +256,16 @@ public class PrimasService {
                         ? empleado.getRango().getNombre()
                         : null;
 
-        int porcentaje =
-                esRangoSeguridad(rangoNombre)
-                        ? 0
-                        : getPorcentajePrima(rangoNombre);
-
-        BigDecimal primaBase = calcularPrimaBase(
-                rangoNombre,
-                facturado,
-                minutos,
-                porcentaje
-        );
-
-        BigDecimal extraHoras = BigDecimal.valueOf(
-                calcularExtraHoras(minutos)
-        );
+        var tarifa = economiaService.tarifa(empleado.getRango(), inicioSemana);
+        int porcentaje = tarifa == null ? (esRangoSeguridad(rangoNombre) ? 0 : getPorcentajePrima(rangoNombre))
+                : tarifa.getPorcentajePrima() == null ? 0 : tarifa.getPorcentajePrima().intValueExact();
+        BigDecimal primaBase = tarifa == null ? calcularPrimaBase(rangoNombre, facturado, minutos, porcentaje)
+                : tarifa.getImporteHora() != null
+                    ? BigDecimal.valueOf(minutos).multiply(tarifa.getImporteHora()).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP)
+                    : calcularPrimaBaseMecanico(facturado, porcentaje);
+        var global = economiaService.global(inicioSemana);
+        BigDecimal extraHoras = global == null ? BigDecimal.valueOf(calcularExtraHoras(minutos))
+                : global.getImporteHoraExtra().multiply(BigDecimal.valueOf(Math.max(0, minutos - global.getMinutosBase()) / 60));
 
         BigDecimal total =
                 primaBase.add(extraHoras);
