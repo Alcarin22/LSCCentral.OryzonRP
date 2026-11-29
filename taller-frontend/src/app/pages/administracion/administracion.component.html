@@ -3,7 +3,7 @@
 
     <header class="admin-header">
       <h1>Administración</h1>
-      <p>Gestión interna del taller: empleados, primas, precios y vehículos.</p>
+      <p>Gestión interna del taller: empleados, primas, rangos y vehículos.</p>
     </header>
 
     <div *ngIf="!puedeAcceder()" class="error-card">
@@ -56,10 +56,10 @@
         <button
           type="button"
           class="admin-tab"
-          [class.active]="activeTab === 'precios'"
-          (click)="setTab('precios')"
+          [class.active]="activeTab === 'rangos'"
+          (click)="setTab('rangos')"
         >
-          Precios
+          Rangos
         </button>
 
         <button
@@ -446,18 +446,7 @@
         </article>
       </ng-container>
 
-      <article class="card admin-placeholder-card" *ngIf="!loading && activeTab === 'precios'">
-        <div class="card-header">
-          <div>
-            <h3>Precios</h3>
-            <p>Próximo apartado: edición de precios de reparaciones, items, tasaciones, full tuning y tuneo.</p>
-          </div>
-        </div>
-
-        <p class="placeholder-text">
-          Esta pestaña queda preparada para modificar todos los catálogos de precios.
-        </p>
-      </article>
+      <app-rangos *ngIf="!loading && activeTab === 'rangos'"></app-rangos>
 
       <ng-container *ngIf="!loading && activeTab === 'vehiculos'">
         <div class="admin-primas-stats-grid">

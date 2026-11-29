@@ -26,12 +26,14 @@ import {
   AdminPrimasService
 } from '../../core/services/admin-primas.service';
 
-type AdminTab = 'empleados' | 'primas' | 'precios' | 'vehiculos';
+import { RangosComponent } from './rangos.component';
+
+type AdminTab = 'empleados' | 'primas' | 'rangos' | 'vehiculos';
 
 @Component({
   selector: 'app-administracion',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RangosComponent],
   templateUrl: './administracion.component.html',
   styleUrls: ['./administracion.component.css']
 })

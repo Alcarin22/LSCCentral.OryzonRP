@@ -111,6 +111,14 @@ public class SecurityConfig {
                                 "/error"
                         ).permitAll()
 
+                        // Permisos administrativos específicos (JWT)
+                        .requestMatchers("/api/admin/empleados/**").hasAuthority("EMPLEADOS")
+                        .requestMatchers("/api/admin/primas/**").hasAuthority("PRIMAS_ADMIN")
+                        .requestMatchers("/api/admin/vehiculos/**").hasAuthority("VEHICULOS_ADMIN")
+                        .requestMatchers(HttpMethod.DELETE,"/api/facturas/**").hasAuthority("ELIMINAR_FACTURAS")
+                        .requestMatchers(HttpMethod.POST,"/api/convenios/**").hasAuthority("CONVENIOS_ADMIN")
+                        .requestMatchers(HttpMethod.PUT,"/api/convenios/**").hasAuthority("CONVENIOS_ADMIN")
+                        .requestMatchers(HttpMethod.DELETE,"/api/convenios/**").hasAuthority("CONVENIOS_ADMIN")
                         // Administración: rangos autorizados
                         .requestMatchers(
                                 "/api/admin/**"

@@ -26,13 +26,14 @@ import jakarta.servlet.http.HttpServletResponse;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final com.taller.backend.repository.RangoPermisoRepository permisos;
     private final EmpleadoRepository empleadoRepository;
 
     public JwtAuthenticationFilter(
             JwtService jwtService,
-            EmpleadoRepository empleadoRepository
+            EmpleadoRepository empleadoRepository, com.taller.backend.repository.RangoPermisoRepository permisos
     ) {
-        this.jwtService = jwtService;
+        this.jwtService = jwtService; this.permisos = permisos;
         this.empleadoRepository = empleadoRepository;
     }
 
@@ -160,6 +161,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             );
         }
 
+        if (PermisosRango.esAdmin(empleado.getRango())) {
+            var filas = permisos.findByRangoId(empleado.getRango().getId());
+            for (String clave : com.taller.backend.controller.GestionRangosController.CLAVES) {
+                if (filas.stream().noneMatch(x -> clave.equals(x.getPermiso()) && !Boolean.TRUE.equals(x.getConcedido()))) authorities.add(new SimpleGrantedAuthority(clave));
+            }
+        }
         UsernamePasswordAuthenticationToken authentication =
                 new UsernamePasswordAuthenticationToken(
                         empleado.getDiscordId(),
