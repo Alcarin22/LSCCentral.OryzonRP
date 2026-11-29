@@ -150,15 +150,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         );
 
         if (
-                empleado.getRango() != null
-                        && (
-                            empleado.getRango().getNivel() >= 4
-                            || "encargado".equalsIgnoreCase(
-                                empleado.getRango().getNombre() == null
-                                    ? ""
-                                    : empleado.getRango().getNombre().trim()
-                            )
-                        )
+                PermisosRango.esAdmin(empleado.getRango())
         ) {
 
             authorities.add(

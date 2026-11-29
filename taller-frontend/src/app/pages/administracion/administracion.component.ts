@@ -105,8 +105,7 @@ export class AdministracionComponent implements OnInit {
       .trim()
       .toLowerCase();
 
-    return nombreRango === 'encargado'
-      || (this.empleadoSesion?.rango?.nivel ?? 0) >= 4;
+    return ['dueno', 'jefe mecanico', 'jefe de mecanica', 'jefe seguridad', 'jefe de seguridad'].includes(nombreRango);
   }
 
   setTab(tab: AdminTab): void {

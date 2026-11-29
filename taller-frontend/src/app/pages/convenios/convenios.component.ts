@@ -85,11 +85,11 @@ export class ConveniosComponent implements OnInit {
   }
 
   puedeGestionarConvenios(): boolean {
-    return (this.empleado?.rango?.nivel ?? 0) >= 3;
+    return ['dueno', 'jefe mecanico', 'jefe de mecanica', 'jefe seguridad', 'jefe de seguridad'].includes((this.empleado?.rango?.nombre ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase());
   }
 
   puedeAdministrarConvenios(): boolean {
-    return (this.empleado?.rango?.nivel ?? 0) >= 4;
+    return ['dueno', 'jefe mecanico', 'jefe de mecanica', 'jefe seguridad', 'jefe de seguridad'].includes((this.empleado?.rango?.nombre ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase());
   }
 
   cargarConvenios(): void {

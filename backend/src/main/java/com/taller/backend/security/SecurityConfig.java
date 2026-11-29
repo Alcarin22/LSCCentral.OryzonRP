@@ -111,7 +111,7 @@ public class SecurityConfig {
                                 "/error"
                         ).permitAll()
 
-                        // Administración: nivel 4 o superior
+                        // Administración: rangos autorizados
                         .requestMatchers(
                                 "/api/admin/**"
                         ).hasAuthority("ROLE_ADMIN")
@@ -694,26 +694,15 @@ public class SecurityConfig {
             return Optional.empty();
         }
 
-        /*
-         * Encargado se identifica por el ID estable del rol de Discord.
-         * De este modo no dependemos del nombre visible del rol.
-         */
-        if (
-                encargadoRoleId != null
-                        && !encargadoRoleId.isBlank()
-                        && memberData.roleIds().contains(encargadoRoleId)
-        ) {
-            Optional<Rango> encargado = rangoRepository.findByNombre("Encargado");
-            if (encargado.isPresent()) {
-                return encargado;
-            }
-        }
+        boolean tieneRolEncargado = encargadoRoleId != null
+                && !encargadoRoleId.isBlank()
+                && memberData.roleIds().contains(encargadoRoleId);
 
         Map<String, String> rolesServidor =
                 obtenerRolesServidorConBot();
 
         if (
-                rolesServidor.isEmpty()
+                rolesServidor.isEmpty() && !tieneRolEncargado
         ) {
 
             return Optional.empty();
@@ -735,7 +724,7 @@ public class SecurityConfig {
 
         if (
                 nombresRolesUsuario
-                        .isEmpty()
+                        .isEmpty() && !tieneRolEncargado
         ) {
 
             return Optional.empty();
@@ -749,7 +738,7 @@ public class SecurityConfig {
                 .stream()
                 .filter(
                         rango ->
-                                nombresRolesUsuario
+                                (tieneRolEncargado && "encargado".equals(normalizar(rango.getNombre()))) || nombresRolesUsuario
                                         .stream()
                                         .anyMatch(
                                                 nombreRolDiscord ->
@@ -764,7 +753,7 @@ public class SecurityConfig {
                 )
                 .max(
                         Comparator.comparingInt(
-                                Rango::getNivel
+                                rango -> com.taller.backend.security.PermisosRango.prioridad(rango)
                         )
                 );
     }

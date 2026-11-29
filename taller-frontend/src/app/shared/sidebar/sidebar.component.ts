@@ -51,8 +51,7 @@ export class SidebarComponent implements OnInit {
       .trim()
       .toLowerCase();
 
-    return nombreRango === 'encargado'
-      || (this.empleado?.rango?.nivel ?? 0) >= 4;
+    return ['dueno', 'jefe mecanico', 'jefe de mecanica', 'jefe seguridad', 'jefe de seguridad'].includes(nombreRango);
   }
 
   logout(): void {

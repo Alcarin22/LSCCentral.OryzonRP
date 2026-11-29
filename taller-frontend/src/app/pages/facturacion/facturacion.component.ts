@@ -90,7 +90,7 @@ export class FacturacionComponent implements OnInit {
   get puedeEliminarFacturas(): boolean {
     const empleado = this.sessionService.getEmpleado();
 
-    return (empleado?.rango?.nivel ?? 0) >= 3;
+    return ['dueno', 'jefe mecanico', 'jefe de mecanica', 'jefe seguridad', 'jefe de seguridad'].includes((empleado?.rango?.nombre ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase());
   }
 
   get puedeGestionarTasaciones(): boolean {

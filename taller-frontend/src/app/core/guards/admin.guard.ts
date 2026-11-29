@@ -19,10 +19,7 @@ export const adminGuard: CanActivateFn = () => {
     .trim()
     .toLowerCase();
 
-  const esEncargado = nombreRango === 'encargado';
-  const tieneNivelAdministracion = (empleado?.rango?.nivel ?? 0) >= 4;
-
-  if (esEncargado || tieneNivelAdministracion) {
+  if (['dueno', 'jefe mecanico', 'jefe de mecanica', 'jefe seguridad', 'jefe de seguridad'].includes(nombreRango)) {
     return true;
   }
 

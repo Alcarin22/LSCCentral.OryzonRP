@@ -155,10 +155,7 @@ public class FacturaController {
                         );
 
         if (
-                empleado.getRango() == null
-                        || empleado.getRango().getNivel() == null
-                        || empleado.getRango().getNivel()
-                                < NIVEL_GESTION_FACTURAS
+                !com.taller.backend.security.PermisosRango.esAdmin(empleado.getRango())
         ) {
 
             throw new ResponseStatusException(

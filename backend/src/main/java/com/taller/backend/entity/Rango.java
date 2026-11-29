@@ -34,7 +34,7 @@ public class Rango {
     }
 
     public Integer getNivel() {
-        return nivel;
+        return com.taller.backend.security.PermisosRango.prioridad(this);
     }
 
     public void setNivel(Integer nivel) {

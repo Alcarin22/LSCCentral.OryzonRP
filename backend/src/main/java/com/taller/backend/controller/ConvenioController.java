@@ -212,10 +212,7 @@ public class ConvenioController {
                         );
 
         if (
-                empleado.getRango() == null
-                        || empleado.getRango().getNivel() == null
-                        || empleado.getRango().getNivel()
-                                < nivelMinimo
+                !(com.taller.backend.security.PermisosRango.esAdmin(empleado.getRango()) || (nivelMinimo == NIVEL_CREAR_CONVENIOS && com.taller.backend.security.PermisosRango.prioridad(empleado.getRango()) == 4))
         ) {
 
             throw new ResponseStatusException(
