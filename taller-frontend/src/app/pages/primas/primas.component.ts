@@ -174,6 +174,10 @@ export class PrimasComponent implements OnInit {
             response.actividadDiaria
             ?? [],
 
+          facturasSemana:
+            response.facturasSemana
+            ?? [],
+
           historico:
             response.historico
             ?? []
@@ -375,6 +379,7 @@ export class PrimasComponent implements OnInit {
       recordPersonalFacturacion: 0,
       recordGlobalFacturacion: 0,
       actividadDiaria: [],
+      facturasSemana: [],
       historico: []
     };
   }

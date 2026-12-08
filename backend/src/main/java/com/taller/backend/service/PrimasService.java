@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -20,6 +21,7 @@ import com.taller.backend.dto.AdminPrimaPagadaRequest;
 import com.taller.backend.dto.AdminPrimaResponse;
 import com.taller.backend.dto.MisPrimasResponse;
 import com.taller.backend.dto.PrimaHistorialSemanaResponse;
+import com.taller.backend.dto.PrimaFacturaSemanaResponse;
 import com.taller.backend.entity.Empleado;
 import com.taller.backend.entity.Factura;
 import com.taller.backend.entity.Fichaje;
@@ -156,6 +158,14 @@ public class PrimasService {
 
         response.setRecordGlobalFacturacion(
                 calcularRecordGlobal()
+        );
+
+        response.setFacturasSemana(
+                obtenerFacturasSemana(
+                        empleado.getId(),
+                        prima.getFechaInicio(),
+                        prima.getFechaFin()
+                )
         );
 
         response.setHistorico(
@@ -802,6 +812,32 @@ public class PrimasService {
                 .stream()
                 .max(Integer::compareTo)
                 .orElse(0);
+    }
+
+    private List<PrimaFacturaSemanaResponse> obtenerFacturasSemana(
+            Long empleadoId,
+            LocalDate inicio,
+            LocalDate fin
+    ) {
+        return facturaRepository
+                .findByIdEmpleadoAndFechaBetweenOrderByFechaAsc(
+                        empleadoId,
+                        inicio.atStartOfDay(),
+                        fin.atTime(LocalTime.MAX)
+                )
+                .stream()
+                .sorted(Comparator.comparing(Factura::getFecha)
+                        .thenComparing(Factura::getId)
+                        .reversed())
+                .map(factura -> new PrimaFacturaSemanaResponse(
+                        factura.getId(),
+                        factura.getFecha().toString(),
+                        factura.getTipo(),
+                        factura.getMatricula(),
+                        factura.getTotal(),
+                        esFacturaValidaParaPrima(factura)
+                ))
+                .toList();
     }
 
     private boolean esFacturaValidaParaPrima(

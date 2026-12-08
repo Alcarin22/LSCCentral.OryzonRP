@@ -12,6 +12,15 @@ export interface PrimaActividadDia {
   facturacion: number;
 }
 
+export interface PrimaFacturaSemana {
+  id: number;
+  fecha: string;
+  tipo: string;
+  matricula: string | null;
+  total: number;
+  computaPrima: boolean;
+}
+
 export interface PrimaHistoricoItem {
   semana: string;
   rangoFechas: string;
@@ -40,6 +49,7 @@ export interface MisPrimasResponse {
   recordPersonalFacturacion: number;
   recordGlobalFacturacion: number;
   actividadDiaria: PrimaActividadDia[];
+  facturasSemana: PrimaFacturaSemana[];
   historico: PrimaHistoricoItem[];
 }
 

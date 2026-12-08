@@ -20,6 +20,7 @@ public class MisPrimasResponse {
     private int recordPersonalFacturacion;
     private int recordGlobalFacturacion;
     private List<PrimaActividadDiaResponse> actividadDiaria;
+    private List<PrimaFacturaSemanaResponse> facturasSemana = List.of();
     private List<PrimaHistorialSemanaResponse> historico;
 
     public String getNombreEmpleado() {
@@ -148,6 +149,14 @@ public class MisPrimasResponse {
 
     public void setActividadDiaria(List<PrimaActividadDiaResponse> actividadDiaria) {
         this.actividadDiaria = actividadDiaria;
+    }
+
+    public List<PrimaFacturaSemanaResponse> getFacturasSemana() {
+        return facturasSemana;
+    }
+
+    public void setFacturasSemana(List<PrimaFacturaSemanaResponse> facturasSemana) {
+        this.facturasSemana = facturasSemana;
     }
 
     public List<PrimaHistorialSemanaResponse> getHistorico() {
