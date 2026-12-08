@@ -133,3 +133,14 @@
   .rangos-form-grid,
   .rangos-check-grid { grid-template-columns: 1fr; }
 }
+
+/* Acordeón de rangos: reutiliza las filas y el panel de Empleados. */
+.rangos-inline-form {
+  gap: 18px;
+  min-width: 0;
+}
+
+.admin-table-card .rangos-inline-form .card-header {
+  padding: 0;
+  margin-bottom: 0;
+}

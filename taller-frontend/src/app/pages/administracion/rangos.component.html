@@ -45,22 +45,34 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let r of filas" class="rangos-main-row" [class.is-inactive]="!r.datos.activo">
-              <td><strong>{{ r.datos.nombre }}</strong></td>
-              <td><span class="admin-badge">{{ r.datos.departamento === 'MECANICA' ? 'Mecánica' : r.datos.departamento === 'SEGURIDAD' ? 'Seguridad' : r.datos.departamento }}</span></td>
-              <td>{{ r.datos.nivel }}</td>
-              <td>{{ r.datos.accesoAdministracion ? 'Sí' : 'No' }}</td>
-              <td>
-                <span class="admin-status" [class.status-ok]="r.datos.activo" [class.status-inactive]="!r.datos.activo">
-                  {{ r.datos.activo ? 'Activo' : 'Inactivo' }}
-                </span>
-              </td>
-              <td>
-                <div class="table-actions">
-                  <button type="button" class="btn btn-secondary" (click)="abrir(r)">Editar</button>
-                </div>
-              </td>
-            </tr>
+            <ng-container *ngFor="let r of filas">
+              <tr class="admin-main-row" [class.is-open]="edit?.id === r.id"
+                [class.is-inactive]="!r.datos.activo" (click)="toggleRango(r)">
+                <td><strong>{{ r.datos.nombre }}</strong></td>
+                <td><span class="admin-badge">{{ r.datos.departamento === 'MECANICA' ? 'Mecánica' : r.datos.departamento === 'SEGURIDAD' ? 'Seguridad' : r.datos.departamento }}</span></td>
+                <td>{{ r.datos.nivel }}</td>
+                <td>{{ r.datos.accesoAdministracion ? 'Sí' : 'No' }}</td>
+                <td>
+                  <span class="admin-status" [class.status-ok]="r.datos.activo" [class.status-inactive]="!r.datos.activo">
+                    {{ r.datos.activo ? 'Activo' : 'Inactivo' }}
+                  </span>
+                </td>
+                <td>
+                  <div class="table-actions">
+                    <button type="button" class="btn btn-secondary" [attr.aria-expanded]="edit?.id === r.id"
+                      [attr.aria-controls]="'rango-detalle-' + r.id"
+                      (click)="$event.stopPropagation(); toggleRango(r)">{{ edit?.id === r.id ? 'Cerrar' : 'Editar' }}</button>
+                  </div>
+                </td>
+              </tr>
+              <tr class="admin-detail-row" [class.is-open]="edit?.id === r.id" [id]="'rango-detalle-' + r.id">
+                <td colspan="6" class="admin-detail-cell">
+                  <div *ngIf="edit?.id === r.id" class="admin-detail-box rangos-inline-form">
+                    <ng-container *ngTemplateOutlet="rangoFormulario"></ng-container>
+                  </div>
+                </td>
+              </tr>
+            </ng-container>
             <tr *ngIf="!filas.length">
               <td colspan="6" class="empty-row">No hay rangos para mostrar.</td>
             </tr>
@@ -69,14 +81,18 @@
       </div>
     </article>
 
-    <article *ngIf="edit" class="card rangos-form-card">
+    <article *ngIf="edit && !edit.id" class="card rangos-form-card">
+      <ng-container *ngTemplateOutlet="rangoFormulario"></ng-container>
+    </article>
+
+    <ng-template #rangoFormulario>
       <div class="card-header">
         <div>
           <h3>{{ edit.id ? 'Editar rango' : 'Nuevo rango' }}</h3>
           <p *ngIf="edit.id">Modifica los datos y permisos del rango seleccionado.</p>
           <p *ngIf="!edit.id">Los nuevos rangos se crean inactivos. Configura su tarifa y actívalos cuando esté vigente.</p>
         </div>
-        <button type="button" class="btn btn-secondary" (click)="edit = null">Cerrar</button>
+        <button type="button" class="btn btn-secondary" (click)="cerrar()">Cerrar</button>
       </div>
 
       <div class="vehiculo-form-grid">
@@ -150,7 +166,7 @@
           <button type="button" class="btn btn-primary" [disabled]="ocupado || tarifa === null" (click)="guardarTarifa()">Programar tarifa</button>
         </div>
       </div>
-    </article>
+    </ng-template>
   </ng-container>
 
   <article *ngIf="tab === 'global'" class="card rangos-form-card">

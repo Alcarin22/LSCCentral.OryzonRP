@@ -12,7 +12,9 @@ export class RangosComponent implements OnInit {
  cargar(){this.http.get<any[]>(this.base+'/gestion-rangos').subscribe({next:x=>{this.filas=x.reverse();this.cd.detectChanges();},error:e=>this.fallo(e)});this.http.get<any>(this.base+'/economia').subscribe({next:x=>{this.economia=x;let g=this.ultima(x.globales);if(g){this.horas=g.minutosBase/60;this.extra=g.importeHoraExtra;}this.cd.detectChanges();},error:e=>this.fallo(e)});this.http.get<any[]>(this.base+'/ascensos').subscribe({next:x=>{this.reglas=x;this.cd.detectChanges();},error:e=>this.fallo(e)});}
  ultima(a:any[]){return [...a].sort((x,y)=>y.vigenteDesde.localeCompare(x.vigenteDesde))[0];}
  abrir(r?:any){this.edit=r?JSON.parse(JSON.stringify(r)):{id:null,protegido:false,datos:{nombre:'',nivel:1,departamento:'MECANICA',discordRoleId:'',activo:false,accesoAdministracion:false,permisos:Object.fromEntries(this.claves.map(c=>[c.k,false]))}};let t=this.ultima(this.economia.tarifas.filter((x:any)=>x.rangoId===this.edit.id));this.tarifa=t?(t.porcentajePrima??t.importeHora):null;}
- guardar(){let e=this.edit;this.enviar(e.id?this.http.put(this.base+'/gestion-rangos/'+e.id,e.datos):this.http.post(this.base+'/gestion-rangos',e.datos),(x:any)=>{this.edit=x;});}
+ toggleRango(r:any){if(this.edit?.id===r.id){this.cerrar();}else{this.abrir(r);}}
+ cerrar(){this.edit=null;this.tarifa=null;}
+ guardar(){let e=this.edit;this.enviar(e.id?this.http.put(this.base+'/gestion-rangos/'+e.id,e.datos):this.http.post(this.base+'/gestion-rangos',e.datos),(x:any)=>{if(this.edit===e){this.edit=x;}});}
  guardarTarifa(){let d=this.edit.datos;this.enviar(this.http.put(this.base+'/economia/rangos/'+this.edit.id,{porcentajePrima:d.departamento==='MECANICA'?this.tarifa:null,importeHora:d.departamento==='SEGURIDAD'?this.tarifa:null}));}
  global(){this.enviar(this.http.put(this.base+'/economia/global',{minutosBase:Math.round(this.horas*60),importeHoraExtra:this.extra}));}
  abrirRegla(r?:any){this.regla=r?{...r,horas:r.minutosMinimos/60}:{origenId:null,destinoId:null,automatico:true,modoHoras:'ACUMULADAS',diasMinimos:7,semanasConsecutivas:2,horas:7};}
