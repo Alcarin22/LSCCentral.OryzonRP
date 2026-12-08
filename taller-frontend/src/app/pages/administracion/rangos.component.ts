@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
-@Component({selector:'app-rangos',standalone:true,imports:[CommonModule,FormsModule],templateUrl:'./rangos.component.html',styleUrls:['./rangos.component.css']})
+@Component({selector:'app-rangos',standalone:true,imports:[CommonModule,FormsModule],templateUrl:'./rangos.component.html',styleUrls:['./administracion.component.css','./rangos.component.css']})
 export class RangosComponent implements OnInit {
  base=environment.backendUrl+'/api/admin'; filas:any[]=[]; economia:any={tarifas:[],globales:[]}; reglas:any[]=[]; error=''; mensaje=''; ocupado=false; edit:any=null; tarifa:number|null=null; horas=7; extra=1000; regla:any=null; tab='rangos';
  claves=[{k:'EMPLEADOS',n:'Gestionar empleados'},{k:'PRIMAS_ADMIN',n:'Gestionar primas'},{k:'VEHICULOS_ADMIN',n:'Gestionar vehículos'},{k:'ELIMINAR_FACTURAS',n:'Eliminar facturas'},{k:'CONVENIOS_ADMIN',n:'Gestionar convenios'}];

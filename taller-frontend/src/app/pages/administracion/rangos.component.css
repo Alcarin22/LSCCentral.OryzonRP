@@ -1,1 +1,135 @@
-.panel{padding:1.25rem;border:1px solid currentColor;border-radius:12px}nav{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}button{background:#003366;color:white;border:0;border-radius:6px;padding:.6rem .9rem;cursor:pointer;margin:.2rem}button:disabled{opacity:.5;cursor:not-allowed}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;margin:1rem 0}td,th{text-align:left;padding:.65rem;border-bottom:1px solid #8793a0}.form{display:grid;gap:.8rem;max-width:650px;padding:1rem;border:1px solid #8793a0;border-radius:8px;margin-top:1rem}.form label{display:flex;gap:.6rem;align-items:center;justify-content:space-between;flex-wrap:wrap}input,select{padding:.5rem;border:1px solid #8793a0;border-radius:5px;background:transparent;color:inherit}option{color:#17212b;background:white}input[type=checkbox]{accent-color:#003366}
+/* Los estilos comunes se cargan desde administracion.component.css.
+   Aquí solo se definen las particularidades de Gestión de rangos. */
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.rangos-view,
+.rangos-form-card {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.rangos-nav-card .card-header,
+.rangos-form-card .card-header {
+  margin-bottom: 0;
+}
+
+.rangos-nav-card .card-header {
+  margin-bottom: 18px;
+}
+
+.rangos-table { min-width: 760px; }
+.ascensos-table { min-width: 620px; }
+
+.rangos-main-row {
+  background: var(--bg-card);
+  transition: background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.rangos-main-row:hover {
+  background: var(--brand-primary-soft);
+  box-shadow: inset 4px 0 0 var(--brand-primary);
+}
+
+.rangos-main-row.is-inactive { opacity: 0.68; }
+
+.rangos-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  align-items: end;
+}
+
+.rangos-form-section {
+  display: grid;
+  gap: 14px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.rangos-form-section h4 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.rangos-check-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.rangos-check-grid .inactive-toggle,
+.rangos-form-section > .inactive-toggle {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.inactive-toggle input { flex-shrink: 0; }
+
+.rangos-vigencia {
+  display: grid;
+  gap: 8px;
+  align-self: stretch;
+  padding: 12px 14px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--bg-hover);
+}
+
+.rangos-vigencia span {
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+}
+
+.rangos-vigencia strong {
+  color: var(--text-primary);
+  font-size: 0.95rem;
+}
+
+.rangos-success-card {
+  border: 1px solid var(--success);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  text-align: center;
+  color: var(--success);
+  background: var(--success-soft);
+}
+
+.form-group select option {
+  color: var(--text-primary);
+  background: var(--bg-surface);
+}
+
+.form-group input:focus-visible,
+.form-group select:focus-visible,
+.btn:focus-visible,
+.admin-tab:focus-visible,
+.inactive-toggle input:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+.btn:disabled,
+.form-group input:disabled,
+.form-group select:disabled,
+.inactive-toggle input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn:disabled:hover { transform: none; }
+
+@media (max-width: 1200px) {
+  .rangos-form-grid,
+  .rangos-check-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 860px) {
+  .rangos-form-grid,
+  .rangos-check-grid { grid-template-columns: 1fr; }
+}
