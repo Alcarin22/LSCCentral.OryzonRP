@@ -1,0 +1,12 @@
+:host { display: grid; gap: 16px; }
+.rendimiento-card { padding: 20px; }
+.rendimiento-card p { color: var(--text-secondary); font-size: .9rem; }
+.rendimiento-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.rendimiento-section { padding: 16px 0; border-top: 1px solid var(--border-color); }
+.rendimiento-section h4 { margin: 0; color: var(--text-primary); font-weight: 800; }
+.rendimiento-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 210px),1fr)); gap: 14px; margin: 12px 0; }
+.rendimiento-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.rendimiento-card .rendimiento-invalido { color: var(--danger); }
+.rendimiento-card .rendimiento-ok { color: var(--success); }
+.rendimiento-card .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+.rendimiento-result { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 16px; border: 1px solid var(--border-color); background: var(--bg-hover); border-radius: 14px; color: var(--text-primary); font-weight: 800; }

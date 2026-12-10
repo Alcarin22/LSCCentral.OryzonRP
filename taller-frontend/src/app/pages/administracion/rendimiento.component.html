@@ -1,0 +1,40 @@
+<article class="card rendimiento-card">
+  <div class="card-header"><div><h3>Rendimiento de Mecánica</h3><p>Configura los objetivos, pesos y niveles de la evaluación mensual.</p></div><button type="button" class="btn btn-secondary" [disabled]="ocupado" (click)="cargar()">Recargar</button></div>
+  <div *ngIf="error" class="error-card" role="alert">{{ error }}</div>
+  <p *ngIf="mensaje" class="rendimiento-ok" role="status">{{ mensaje }}</p>
+  <p *ngIf="ocupado && !datos">Cargando configuración...</p>
+  <ng-container *ngIf="datos as d">
+    <fieldset [disabled]="ocupado" class="rendimiento-fieldset">
+      <section class="rendimiento-section"><h4>Objetivos</h4><p>Referencias comunes para todos los rangos de Mecánica.</p><div class="rendimiento-grid">
+        <label class="form-group">Servicios por hora<input type="number" min="0.01" max="1000000" step="0.01" [(ngModel)]="d.serviciosHora"></label>
+        <label class="form-group">Facturación por hora ($)<input type="number" min="0.01" max="1000000000" step="0.01" [(ngModel)]="d.facturacionHora"></label>
+        <label class="form-group">Horas semanales<input type="number" min="0.01" max="168" step="0.01" [(ngModel)]="d.horasSemana"></label>
+        <label class="form-group">Horas mínimas para evaluar<input type="number" min="0.01" max="744" step="0.01" [(ngModel)]="d.minimoHoras"></label>
+      </div></section>
+      <section class="rendimiento-section"><h4>Pesos</h4><p>Distribución de los 100 puntos de rendimiento.</p><div class="rendimiento-grid">
+        <label class="form-group">Productividad (%)<input type="number" min="0" max="100" step="1" [(ngModel)]="d.pesoProductividad"></label>
+        <label class="form-group">Facturación (%)<input type="number" min="0" max="100" step="1" [(ngModel)]="d.pesoFacturacion"></label>
+        <label class="form-group">Constancia (%)<input type="number" min="0" max="100" step="1" [(ngModel)]="d.pesoConstancia"></label>
+      </div><p [class.rendimiento-invalido]="sumaPesos !== 100">Total de pesos: {{ sumaPesos }} % (debe ser 100 %)</p></section>
+      <section class="rendimiento-section"><h4>Niveles</h4><p>Puntuación mínima de cada nivel. Bajo queda por debajo de Medio.</p><div class="rendimiento-grid">
+        <label class="form-group">Medio<input type="number" min="1" max="100" step="1" [(ngModel)]="d.umbralMedio"></label>
+        <label class="form-group">Bueno<input type="number" min="1" max="100" step="1" [(ngModel)]="d.umbralBueno"></label>
+        <label class="form-group">Excelente<input type="number" min="1" max="100" step="1" [(ngModel)]="d.umbralExcelente"></label>
+      </div></section>
+    </fieldset>
+    <p *ngIf="!valido" class="rendimiento-invalido" role="alert">Revisa los valores positivos, los pesos enteros y los umbrales ascendentes antes de guardar.</p>
+    <p>Los cambios se aplican al Dashboard de Mecánica en la siguiente consulta. No modifican las primas ni los ascensos.</p>
+    <div class="rendimiento-actions"><button type="button" class="btn btn-secondary" [disabled]="ocupado || !modificado" (click)="deshacer()">Deshacer cambios</button><button type="button" class="btn btn-primary" [disabled]="ocupado || !valido || !modificado" (click)="guardar()">Guardar configuración</button></div>
+  </ng-container>
+</article>
+<article *ngIf="datos" class="card rendimiento-card">
+  <div class="card-header"><div><h3>Simulador de rendimiento</h3><p>Prueba los criterios sin modificar los datos de ningún empleado.</p></div></div>
+  <div class="rendimiento-grid">
+    <label class="form-group">Horas trabajadas<input type="number" min="0" step="0.01" [(ngModel)]="ejemplo.horas"></label>
+    <label class="form-group">Servicios realizados<input type="number" min="0" step="1" [(ngModel)]="ejemplo.servicios"></label>
+    <label class="form-group">Facturación ($)<input type="number" min="0" [(ngModel)]="ejemplo.facturacion"></label>
+    <label class="form-group">Constancia (%)<input type="number" min="0" max="100" [(ngModel)]="ejemplo.constancia"></label>
+  </div>
+  <p>Introduce la constancia ya calculada (0–100 %). El objetivo semanal se usa en el Dashboard para calcularla a partir de los fichajes; el simulador no reconstruye semanas.</p>
+  <div class="rendimiento-result" aria-live="polite"><span>{{ nivel }}</span><strong *ngIf="puntos !== null">{{ puntos }} / 100 puntos</strong></div>
+</article>

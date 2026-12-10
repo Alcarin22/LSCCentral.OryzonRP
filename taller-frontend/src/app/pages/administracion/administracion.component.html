@@ -3,7 +3,7 @@
 
     <header class="admin-header">
       <h1>Administración</h1>
-      <p>Gestión interna del taller: empleados, primas, rangos y vehículos.</p>
+      <p>Gestión interna del taller: empleados, primas, rangos, vehículos y rendimiento.</p>
     </header>
 
     <div *ngIf="!puedeAcceder()" class="error-card">
@@ -69,6 +69,10 @@
           (click)="setTab('vehiculos')"
         >
           Vehículos
+        </button>
+
+        <button type="button" class="admin-tab" [class.active]="activeTab === 'rendimiento'" (click)="setTab('rendimiento')">
+          Rendimiento
         </button>
       </article>
 
@@ -446,6 +450,7 @@
         </article>
       </ng-container>
 
+      <app-rendimiento *ngIf="!loading && activeTab === 'rendimiento'"></app-rendimiento>
       <app-rangos *ngIf="!loading && activeTab === 'rangos'"></app-rangos>
 
       <ng-container *ngIf="!loading && activeTab === 'vehiculos'">

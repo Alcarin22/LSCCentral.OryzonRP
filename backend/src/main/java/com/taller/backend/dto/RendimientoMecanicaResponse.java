@@ -5,5 +5,5 @@ public record RendimientoMecanicaResponse(
     Double serviciosHora, Double facturacionHora, Double constancia,
     Double participacion, Integer evolucionPuntos,
     double objetivoServiciosHora, double objetivoFacturacionHora,
-    double objetivoHorasSemana, double minimoHoras
+    double objetivoHorasSemana, double minimoHoras, int pesoProductividad, int pesoFacturacion, int pesoConstancia
 ) {}

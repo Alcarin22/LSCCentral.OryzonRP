@@ -36,6 +36,9 @@ export interface RendimientoMecanicaResponse {
   objetivoFacturacionHora: number;
   objetivoHorasSemana: number;
   minimoHoras: number;
+  pesoProductividad?: number;
+  pesoFacturacion?: number;
+  pesoConstancia?: number;
 }
 
 export interface DashboardMesResponse {

@@ -6,7 +6,10 @@ import java.util.*;
 final class RendimientoMecanica {
     private RendimientoMecanica() {}
     record Intervalo(LocalDateTime inicio, LocalDateTime fin) {}
-    record Objetivos(double serviciosHora, double facturacionHora, double horasSemana, double minimoHoras) {
+    record Objetivos(double serviciosHora, double facturacionHora, double horasSemana, double minimoHoras, int pesoProductividad, int pesoFacturacion, int pesoConstancia, int umbralMedio, int umbralBueno, int umbralExcelente) {
+        Objetivos(double serviciosHora, double facturacionHora, double horasSemana, double minimoHoras) {
+            this(serviciosHora, facturacionHora, horasSemana, minimoHoras, 40,35,25,50,70,90);
+        }
         Objetivos {
             for (double v : new double[]{serviciosHora, facturacionHora, horasSemana, minimoHoras})
                 if (!Double.isFinite(v) || v <= 0) throw new IllegalArgumentException("Objetivo de rendimiento inválido");
@@ -50,16 +53,19 @@ final class RendimientoMecanica {
     static Integer puntuacion(long segundos, int servicios, long facturacion, Double constancia, Objetivos o) {
         double horas = segundos / 3600.0;
         if (horas < o.minimoHoras() || constancia == null) return null;
-        return (int)Math.round(40 * limitar(servicios / horas / o.serviciosHora())
-                + 35 * limitar(facturacion / horas / o.facturacionHora())
-                + 25 * limitar(constancia / 100));
+        return (int)Math.round(o.pesoProductividad() * limitar(servicios / horas / o.serviciosHora())
+                + o.pesoFacturacion() * limitar(facturacion / horas / o.facturacionHora())
+                + o.pesoConstancia() * limitar(constancia / 100));
     }
     private static double limitar(double valor) { return Math.max(0, Math.min(1, valor)); }
     static String nivel(Integer puntos, long segundos, int servicios) {
+        return nivel(puntos,segundos,servicios,new Objetivos(2,5000,7,3));
+    }
+    static String nivel(Integer puntos, long segundos, int servicios, Objetivos o) {
         if (puntos == null) return segundos == 0 && servicios == 0 ? "Sin actividad" : "Sin datos suficientes";
-        if (puntos >= 90) return "Excelente";
-        if (puntos >= 70) return "Bueno";
-        if (puntos >= 50) return "Medio";
+        if (puntos >= o.umbralExcelente()) return "Excelente";
+        if (puntos >= o.umbralBueno()) return "Bueno";
+        if (puntos >= o.umbralMedio()) return "Medio";
         return "Bajo";
     }
 }
