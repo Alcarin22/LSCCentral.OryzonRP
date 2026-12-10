@@ -2,6 +2,7 @@ import { ChangeDetectorRef, Component, NgZone, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import { FichajeTallerService } from '../../core/services/fichaje-taller.service';
 
 import {
   FichajeService,
@@ -21,6 +22,8 @@ export class FichajesComponent implements OnInit {
 
   loading = false;
   error = '';
+  minutosTallerAbierto: number | null = null;
+  private ultimaBusqueda = 0;
 
   filtros: FichajeFiltros = {
     fechaInicio: '',
@@ -31,6 +34,7 @@ export class FichajesComponent implements OnInit {
 
   constructor(
     private fichajeService: FichajeService,
+    private fichajeTallerService: FichajeTallerService,
     private zone: NgZone,
     private cdr: ChangeDetectorRef
   ) {}
@@ -40,33 +44,49 @@ export class FichajesComponent implements OnInit {
   }
 
   async buscar(): Promise<void> {
+    const busqueda = ++this.ultimaBusqueda;
+    const filtros = { ...this.filtros };
     this.zone.run(() => {
+      this.minutosTallerAbierto = null;
       this.loading = true;
       this.error = '';
       this.cdr.detectChanges();
     });
 
-    try {
-      const response = await firstValueFrom(
-        this.fichajeService.listarFichajes(this.filtros)
-      );
-
-      this.zone.run(() => {
-        this.fichajes = response ?? [];
-        this.loading = false;
-        this.error = '';
-        this.cdr.detectChanges();
-      });
-    } catch (error) {
-      console.error('ERROR CARGANDO FICHAJES:', error);
-
+    if (!filtros.fechaInicio || !filtros.fechaFin || filtros.fechaInicio > filtros.fechaFin) {
       this.zone.run(() => {
         this.fichajes = [];
-        this.error = 'No se pudieron cargar los fichajes.';
+        this.error = 'Selecciona un intervalo de fechas válido.';
         this.loading = false;
         this.cdr.detectChanges();
       });
+      return;
     }
+
+    const [fichajes, tiempo] = await Promise.allSettled([
+      firstValueFrom(this.fichajeService.listarFichajes(filtros)),
+      firstValueFrom(this.fichajeTallerService.obtenerTiempoAbierto(filtros))
+    ]);
+    if (busqueda !== this.ultimaBusqueda) return;
+
+    this.zone.run(() => {
+      const errores: string[] = [];
+      if (fichajes.status === 'fulfilled') {
+        this.fichajes = fichajes.value ?? [];
+      } else {
+        console.error('ERROR CARGANDO FICHAJES:', fichajes.reason);
+        this.fichajes = [];
+        errores.push('No se pudieron cargar los fichajes.');
+      }
+      if (tiempo.status === 'fulfilled' && Number.isFinite(tiempo.value.minutosAbierto)) {
+        this.minutosTallerAbierto = tiempo.value.minutosAbierto;
+      } else {
+        errores.push('No se pudo consultar el tiempo de apertura del taller.');
+      }
+      this.error = errores.join(' ');
+      this.loading = false;
+      this.cdr.detectChanges();
+    });
   }
 
   limpiar(): void {
@@ -117,12 +137,9 @@ export class FichajesComponent implements OnInit {
     return this.fichajes.filter(f => f.activo).length;
   }
 
-  get minutosTotales(): number {
-    return this.fichajes.reduce((acc, f) => acc + (f.minutosTrabajados || 0), 0);
-  }
-
-  get horasTotales(): string {
-    return this.formatearDuracion(this.minutosTotales);
+  get horasTallerAbierto(): string {
+    if (this.loading) return '...';
+    return this.minutosTallerAbierto === null ? '—' : this.formatearDuracion(this.minutosTallerAbierto);
   }
 
   get promedioFichaje(): string {

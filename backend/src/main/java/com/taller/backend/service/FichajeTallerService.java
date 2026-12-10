@@ -5,6 +5,7 @@ import com.taller.backend.entity.FichajeTaller;
 import com.taller.backend.repository.FichajeRepository;
 import com.taller.backend.repository.FichajeTallerRepository;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -47,6 +48,20 @@ public class FichajeTallerService {
                     Duration.between(abierto.getFechaHoraApertura(), ahora).toMinutes()));
             taller.save(abierto);
         }
+    }
+
+    public long obtenerMinutosAbierto(LocalDate fechaInicio, LocalDate fechaFin) {
+        LocalDateTime inicio = fechaInicio.atStartOfDay();
+        LocalDateTime fin = fechaFin.plusDays(1).atStartOfDay();
+        LocalDateTime ahora = LocalDateTime.now(ZONA);
+        if (fin.isAfter(ahora)) fin = ahora;
+        if (!fin.isAfter(inicio)) return 0;
+
+        return TiempoAperturaTaller.calcularMinutos(
+                taller.buscarAperturasSolapadas(inicio, fin).stream()
+                        .map(f -> new TiempoAperturaTaller.Intervalo(
+                                f.getFechaHoraApertura(), f.getFechaHoraCierre()))
+                        .toList(), inicio, fin);
     }
 
     public FichajeTallerResponse obtenerEstado() {
