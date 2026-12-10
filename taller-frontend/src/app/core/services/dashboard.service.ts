@@ -22,11 +22,28 @@ export interface DashboardSemanaResponse {
   primaEstimada: string;
 }
 
+export interface RendimientoMecanicaResponse {
+  puntuacion: number | null;
+  minutosMecanica: number;
+  servicios: number;
+  facturacion: number;
+  serviciosHora: number | null;
+  facturacionHora: number | null;
+  constancia: number | null;
+  participacion: number | null;
+  evolucionPuntos: number | null;
+  objetivoServiciosHora: number;
+  objetivoFacturacionHora: number;
+  objetivoHorasSemana: number;
+  minimoHoras: number;
+}
+
 export interface DashboardMesResponse {
   horasTotales: string;
   jornadasCompletadas: number;
   serviciosRealizados: number;
   rendimiento: string;
+  rendimientoDetalle?: RendimientoMecanicaResponse | null;
 }
 
 @Injectable({

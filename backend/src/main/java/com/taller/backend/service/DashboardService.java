@@ -29,17 +29,20 @@ public class DashboardService {
     private final FichajeRepository fichajeRepository;
     private final FacturaRepository facturaRepository;
     private final PrimasService primasService;
+    private final RendimientoMecanicaService rendimientoMecanica;
 
     public DashboardService(
             EmpleadoRepository empleadoRepository,
             FichajeRepository fichajeRepository,
             FacturaRepository facturaRepository,
-            PrimasService primasService
+            PrimasService primasService,
+            RendimientoMecanicaService rendimientoMecanica
     ) {
         this.empleadoRepository = empleadoRepository;
         this.fichajeRepository = fichajeRepository;
         this.facturaRepository = facturaRepository;
         this.primasService = primasService;
+        this.rendimientoMecanica = rendimientoMecanica;
     }
 
     public DashboardHoyResponse getResumenHoy(String discordId) {
@@ -185,7 +188,13 @@ public class DashboardService {
         response.setHorasTotales(formatearMinutos(minutosMes));
         response.setJornadasCompletadas(contarDiasTrabajados(fichajesMes));
         response.setServiciosRealizados(serviciosMes != null ? serviciosMes.intValue() : 0);
-        response.setRendimiento(calcularRendimiento(serviciosMes != null ? serviciosMes.intValue() : 0));
+        if (rendimientoMecanica.aplica(empleado)) {
+            var evaluacion = rendimientoMecanica.evaluar(empleado, LocalDateTime.now(ZONA_MADRID));
+            response.setRendimiento(evaluacion.nivel());
+            response.setRendimientoDetalle(evaluacion.detalle());
+        } else {
+            response.setRendimiento(calcularRendimiento(serviciosMes != null ? serviciosMes.intValue() : 0));
+        }
 
         return response;
     }

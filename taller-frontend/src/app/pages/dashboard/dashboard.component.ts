@@ -29,6 +29,7 @@ import {
 
 import {
   DashboardHoyResponse,
+  RendimientoMecanicaResponse,
   DashboardService
 } from '../../core/services/dashboard.service';
 
@@ -115,7 +116,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
     horasTotales: '0h 0m',
     jornadasCompletadas: 0,
     serviciosRealizados: 0,
-    rendimiento: 'Bajo'
+    rendimiento: 'Bajo',
+    rendimientoDetalle: null as RendimientoMecanicaResponse | null
   };
 
   private sub!: Subscription;
@@ -429,7 +431,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
           rendimiento:
             mes.rendimiento
-            ?? 'Bajo'
+            ?? 'Bajo',
+
+          rendimientoDetalle: mes.rendimientoDetalle ?? null
         };
 
         this.cdr.detectChanges();

@@ -6,6 +6,10 @@ public class DashboardMesResponse {
     private Integer jornadasCompletadas;
     private Integer serviciosRealizados;
     private String rendimiento;
+    private RendimientoMecanicaResponse rendimientoDetalle;
+
+    public RendimientoMecanicaResponse getRendimientoDetalle() { return rendimientoDetalle; }
+    public void setRendimientoDetalle(RendimientoMecanicaResponse detalle) { this.rendimientoDetalle = detalle; }
 
     public String getHorasTotales() {
         return horasTotales;
