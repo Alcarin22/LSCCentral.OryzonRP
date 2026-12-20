@@ -7,6 +7,7 @@ import com.taller.backend.entity.Rango;
 import com.taller.backend.repository.EmpleadoRepository;
 import com.taller.backend.repository.RangoRepository;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -54,6 +55,7 @@ public class SecurityConfig {
     private final OAuth2AuthorizedClientService authorizedClientService;
     private final JwtService jwtService;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final DiscordLoginHandoff loginHandoff;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final RestTemplate restTemplate = new RestTemplate();
@@ -78,13 +80,15 @@ public class SecurityConfig {
             RangoRepository rangoRepository,
             OAuth2AuthorizedClientService authorizedClientService,
             JwtService jwtService,
-            JwtAuthenticationFilter jwtAuthenticationFilter
+            JwtAuthenticationFilter jwtAuthenticationFilter,
+            DiscordLoginHandoff loginHandoff
     ) {
         this.empleadoRepository = empleadoRepository;
         this.rangoRepository = rangoRepository;
         this.authorizedClientService = authorizedClientService;
         this.jwtService = jwtService;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.loginHandoff = loginHandoff;
     }
 
     @Bean
@@ -200,7 +204,8 @@ public class SecurityConfig {
                                                         + "no se pudo obtener discordId"
                                         );
 
-                                        escribirRespuestaPopup(
+                                        escribirRedireccionLogin(
+                                                request,
                                                 response,
                                                 null
                                         );
@@ -260,7 +265,8 @@ public class SecurityConfig {
                                                         + discordId
                                         );
 
-                                        escribirRespuestaPopup(
+                                        escribirRedireccionLogin(
+                                                request,
                                                 response,
                                                 null
                                         );
@@ -306,7 +312,8 @@ public class SecurityConfig {
                                                 false
                                         );
 
-                                        escribirRespuestaPopup(
+                                        escribirRedireccionLogin(
+                                                request,
                                                 response,
                                                 userInactivo
                                         );
@@ -322,12 +329,14 @@ public class SecurityConfig {
                                                     avatar
                                             );
 
-                                    escribirRespuestaPopup(
+                                    escribirRedireccionLogin(
+                                            request,
                                             response,
                                             user
                                     );
                                 }
-                        )
+                        ).failureHandler((request, response, exception) ->
+                                escribirRedireccionLogin(request, response, null))
                 );
 
         http.addFilterBefore(
@@ -965,45 +974,34 @@ public class SecurityConfig {
         return user;
     }
 
-    private void escribirRespuestaPopup(
+    private void escribirRedireccionLogin(
+            HttpServletRequest request,
             HttpServletResponse response,
             Map<String, Object> user
     ) throws IOException {
+        var session = request.getSession(false);
+        String challenge = session == null ? null :
+                (String) session.getAttribute(DiscordLoginHandoff.CHALLENGE_ATTRIBUTE);
 
-        response.setContentType(
-                "text/html;charset=UTF-8"
-        );
+        // OAuth2 solo se utiliza para iniciar sesión. La API sigue usando JWT.
+        if (session != null) {
+            session.invalidate();
+        }
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
 
-        String json =
-                objectMapper.writeValueAsString(
-                        user
-                );
+        String fragment;
+        if (user == null) {
+            fragment = "error=denied";
+        } else if (Boolean.FALSE.equals(user.get("activo"))) {
+            fragment = "error=inactive";
+        } else {
+            String code = loginHandoff.issue(challenge, user);
+            fragment = code == null ? "error=expired" : "code=" + code;
+        }
 
-        response.getWriter().write(
-                """
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <meta charset="UTF-8">
-                    <title>Login completado</title>
-                </head>
-                <body>
-                    <script>
-                        if (window.opener) {
-                            window.opener.postMessage(%s, "%s");
-                            window.close();
-                        } else {
-                            document.body.innerText =
-                                "Login completado. Puedes cerrar esta ventana.";
-                        }
-                    </script>
-                </body>
-                </html>
-                """.formatted(
-                        json,
-                        frontendUrl
-                )
-        );
+        response.setHeader("Cache-Control", "no-store");
+        response.setHeader("Referrer-Policy", "no-referrer");
+        response.sendRedirect(frontendUrl.replaceAll("/+$", "") + "/login/callback#" + fragment);
     }
 
     private String normalizar(

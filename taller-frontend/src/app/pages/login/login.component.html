@@ -9,10 +9,10 @@
       <button
         type="button"
         (click)="loginWithDiscord()"
-        [disabled]="loading"
+        [disabled]="loading()"
         class="login-btn">
-        <span *ngIf="!loading">Iniciar sesión con Discord</span>
-        <span *ngIf="loading">Conectando...</span>
+        <span *ngIf="!loading()">Iniciar sesión con Discord</span>
+        <span *ngIf="loading()">Conectando...</span>
       </button>
     </div>
   </div>

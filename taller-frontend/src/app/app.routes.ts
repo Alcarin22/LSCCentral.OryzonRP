@@ -14,6 +14,12 @@ import { AdministracionComponent } from './pages/administracion/administracion.c
 
 export const routes: Routes = [
 
+  // El retorno de Discord debe poder ejecutarse antes de tener un JWT.
+  {
+    path: 'login/callback',
+    component: LoginComponent
+  },
+
   {
     path: 'login',
     component: LoginComponent,
