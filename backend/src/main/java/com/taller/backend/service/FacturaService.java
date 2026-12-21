@@ -31,6 +31,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -475,8 +477,7 @@ public class FacturaService {
             } else {
 
                 existente.setCantidad(
-                        existente.getCantidad()
-                                + cantidad
+                        sumarImportesItem(existente.getCantidad(), cantidad)
                 );
             }
         }
@@ -536,8 +537,7 @@ public class FacturaService {
                     linea
             );
 
-            total +=
-                    linea.getSubtotal();
+            total = sumarImportesItem(total, linea.getSubtotal());
         }
 
         guardada.setTotal(
@@ -586,7 +586,7 @@ public class FacturaService {
 
         boolean lspd = Boolean.TRUE.equals(request.getLspd());
         int precioUnitario = calcularPrecioUnitarioItem(itemCatalogo, lspd);
-        int subtotal = precioUnitario * cantidad;
+        int subtotal = multiplicarImporteItem(precioUnitario, cantidad);
 
         FacturaItem linea =
                 new FacturaItem();
@@ -1293,7 +1293,7 @@ public class FacturaService {
             );
         }
 
-        return calcularPrecioUnitarioItem(item, Boolean.TRUE.equals(request.getLspd())) * cantidad;
+        return multiplicarImporteItem(calcularPrecioUnitarioItem(item, Boolean.TRUE.equals(request.getLspd())), cantidad);
     }
 
     private int calcularPrecioUnitarioItem(Item item, boolean lspd) {
@@ -1301,7 +1301,31 @@ public class FacturaService {
         if (lspd && nombre.contains("kit") && nombre.contains("reparacion")) {
             return 500;
         }
-        return item.getPrecio().setScale(0, RoundingMode.HALF_UP).intValue();
+        try {
+            return item.getPrecio().setScale(0, RoundingMode.HALF_UP).intValueExact();
+        } catch (ArithmeticException e) {
+            throw importeItemExcedido();
+        }
+    }
+
+    private static int multiplicarImporteItem(int precio, int cantidad) {
+        try {
+            return Math.multiplyExact(precio, cantidad);
+        } catch (ArithmeticException e) {
+            throw importeItemExcedido();
+        }
+    }
+
+    private static int sumarImportesItem(int a, int b) {
+        try {
+            return Math.addExact(a, b);
+        } catch (ArithmeticException e) {
+            throw importeItemExcedido();
+        }
+    }
+
+    private static ResponseStatusException importeItemExcedido() {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, "El total de ítems supera el importe máximo de una factura.");
     }
 
     private Item buscarItem(

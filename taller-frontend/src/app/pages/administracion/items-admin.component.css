@@ -1,0 +1,158 @@
+.items-admin-card {
+  min-width: 0;
+}
+
+.items-header {
+  flex-wrap: wrap;
+}
+
+.items-notices {
+  display: grid;
+  gap: 12px;
+}
+
+.items-notices:has(> *) {
+  padding: 0 18px 12px;
+}
+
+.items-success {
+  margin: 0;
+  color: var(--success);
+  padding: 10px 14px;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.22);
+  border-radius: 12px;
+  font-size: 0.9rem;
+}
+
+.items-filters {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 0 18px 18px;
+}
+
+.items-filters .form-group {
+  flex: 1 1 230px;
+  max-width: 440px;
+}
+
+.items-search-label,
+.items-count,
+.items-lspd,
+.items-hint {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.items-count {
+  padding: 12px 0;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.items-table {
+  min-width: 450px;
+}
+
+.items-table .admin-main-row {
+  cursor: default;
+}
+
+.items-table td:first-child {
+  overflow-wrap: anywhere;
+}
+
+.items-table th:nth-child(2),
+.items-table td:nth-child(2) {
+  white-space: nowrap;
+}
+
+.items-actions-column {
+  width: 130px;
+}
+
+.items-row-actions {
+  justify-content: flex-end;
+}
+
+.items-lspd {
+  display: block;
+  margin-top: 5px;
+}
+
+.items-new-editor {
+  padding: 0 6px 6px;
+}
+
+.items-editor-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.items-editor-header h4 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.items-form,
+.items-fieldset {
+  display: grid;
+  gap: 14px;
+}
+
+.items-fieldset {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.items-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.items-hint {
+  margin: 0;
+}
+
+.items-invalid {
+  color: var(--danger);
+}
+
+.items-form-actions {
+  justify-content: flex-end;
+}
+
+.items-loading {
+  padding: 22px 18px;
+}
+
+.btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+  transform: none;
+}
+
+@media (max-width: 650px) {
+  .items-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .items-filters .form-group {
+    max-width: none;
+  }
+
+  .items-count {
+    margin-left: 0;
+    padding: 0;
+  }
+}

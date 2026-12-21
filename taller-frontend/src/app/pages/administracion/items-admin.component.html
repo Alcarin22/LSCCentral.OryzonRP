@@ -1,0 +1,139 @@
+<article class="card admin-table-card items-admin-card">
+  <div class="card-header items-header">
+    <div>
+      <h3>Catálogo de ítems</h3>
+      <p>{{ items().length }} ítems · Los cambios se aplican a nuevas facturas.</p>
+    </div>
+    <div class="table-actions">
+      <button type="button" class="btn btn-secondary"
+        [disabled]="cargando() || guardando() || nuevo() || editandoId() !== null" (click)="cargar()">
+        Recargar
+      </button>
+      <button type="button" class="btn btn-primary"
+        [disabled]="cargando() || guardando() || !!errorCarga() || nuevo() || editandoId() !== null" (click)="abrirNuevo()">
+        Añadir ítem
+      </button>
+    </div>
+  </div>
+
+  <div class="items-notices">
+    <div *ngIf="errorCarga()" class="error-card" role="alert">{{ errorCarga() }}</div>
+    <p *ngIf="mensaje()" class="items-success" role="status">{{ mensaje() }}</p>
+  </div>
+
+  <section class="items-new-editor" *ngIf="nuevo()">
+    <div class="admin-detail-box">
+      <div class="items-editor-header">
+        <h4>Añadir ítem</h4>
+        <button type="button" class="btn btn-secondary" [disabled]="guardando()" (click)="cancelar()">Cerrar</button>
+      </div>
+      <ng-container *ngTemplateOutlet="formulario"></ng-container>
+    </div>
+  </section>
+
+  <div class="items-filters">
+    <label class="form-group">
+      <span class="items-search-label">Buscar por nombre</span>
+      <input type="search" placeholder="Buscar ítem…" [ngModel]="busqueda()"
+        (ngModelChange)="cambiarBusqueda($event)" [disabled]="editandoId() !== null || guardando()" />
+    </label>
+    <span class="items-count">{{ filtrados().length }} de {{ items().length }}</span>
+  </div>
+
+  <div *ngIf="cargando()" class="loading-card items-loading" role="status">
+    <p>Cargando catálogo...</p>
+  </div>
+
+  <div class="admin-table-wrapper" *ngIf="!cargando()">
+    <table class="admin-table items-table">
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Precio</th>
+          <th class="items-actions-column">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of filtrados(); track item.id) {
+          <tr class="admin-main-row" [class.is-open]="editandoId() === item.id">
+            <td>
+              <strong>{{ item.nombre }}</strong>
+              <span class="items-lspd" *ngIf="esKitLspd(item.nombre)">Tarifa LSPD: $500</span>
+            </td>
+            <td class="admin-money">{{ item.precio | currency:'USD':'symbol':'1.0-2' }}</td>
+            <td>
+              <div class="table-actions items-row-actions">
+                <button type="button" class="btn btn-secondary"
+                  [attr.aria-expanded]="editandoId() === item.id"
+                  [attr.aria-label]="(editandoId() === item.id ? 'Cerrar edición de ' : 'Editar ') + item.nombre"
+                  [disabled]="guardando() || !!errorCarga() || nuevo() || (editandoId() !== null && editandoId() !== item.id)" (click)="editar(item)">
+                  {{ editandoId() === item.id ? 'Cerrar' : 'Editar' }}
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          @if (editandoId() === item.id) {
+            <tr class="admin-detail-row is-open">
+              <td colspan="3" class="admin-detail-cell">
+                <div class="admin-detail-box">
+                  <div class="items-editor-header">
+                    <h4>Editar {{ item.nombre }}</h4>
+                  </div>
+                  <ng-container *ngTemplateOutlet="formulario"></ng-container>
+                </div>
+              </td>
+            </tr>
+          }
+        } @empty {
+          <tr>
+            <td colspan="3" class="empty-row">
+              {{ errorCarga() ? 'No se pudo consultar el catálogo.' : (busqueda() ? 'No hay ítems que coincidan con la búsqueda.' : 'Todavía no hay ítems en el catálogo.') }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</article>
+
+<ng-template #formulario>
+  <form class="items-form" (ngSubmit)="guardar()">
+    <fieldset class="items-fieldset" [disabled]="guardando()">
+      <div class="items-form-grid">
+        <div class="form-group">
+          <label for="item-admin-nombre">Nombre</label>
+          <input id="item-admin-nombre" name="nombre" type="text" maxlength="150"
+            [(ngModel)]="form.nombre" required />
+        </div>
+        <div class="form-group">
+          <label for="item-admin-precio">Precio ($)</label>
+          <input id="item-admin-precio" name="precio" type="number" min="0"
+            [max]="maxPrecio" step="1" [(ngModel)]="form.precio" required />
+        </div>
+      </div>
+
+      <p class="items-hint" *ngIf="form.precio !== null && !precioValido">
+        Introduce un precio válido en dólares enteros, sin decimales.
+      </p>
+      <p class="items-hint items-invalid" *ngIf="duplicado" role="alert">
+        Ya existe un ítem con ese nombre.
+      </p>
+      <p class="items-hint" *ngIf="esKitLspd(form.nombre) || cambiaTarifaLspd">
+        {{ cambiaTarifaLspd
+          ? 'El cambio de nombre afecta a la tarifa especial LSPD. Confirma la modificación al guardar.'
+          : 'Para los kits de reparación, la tarifa especial LSPD sigue siendo de $500.' }}
+      </p>
+    </fieldset>
+
+    <div *ngIf="errorFormulario()" class="error-card" role="alert">{{ errorFormulario() }}</div>
+
+    <div class="table-actions items-form-actions">
+      <button type="submit" class="btn btn-primary"
+        [disabled]="guardando() || cargando() || !nombreValido || !precioValido || duplicado || !modificado">
+        {{ guardando() ? 'Guardando...' : (nuevo() ? 'Añadir ítem' : 'Guardar cambios') }}
+      </button>
+      <button type="button" class="btn btn-secondary" [disabled]="guardando()" (click)="cancelar()">Cancelar</button>
+    </div>
+  </form>
+</ng-template>
