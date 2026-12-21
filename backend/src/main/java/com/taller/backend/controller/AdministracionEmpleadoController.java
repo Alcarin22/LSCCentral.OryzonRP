@@ -1,6 +1,10 @@
 package com.taller.backend.controller;
 
 import java.util.List;
+import java.util.Map;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import com.taller.backend.service.DiscordRangoException;
 
 import org.springframework.web.bind.annotation.*;
 
@@ -35,10 +39,16 @@ public class AdministracionEmpleadoController {
     @PutMapping("/empleados/{empleadoId}")
     public EmpleadoAdminResponse actualizarEmpleado(
             @PathVariable Long empleadoId,
-            @RequestBody EmpleadoAdminUpdateRequest request
+            @RequestBody EmpleadoAdminUpdateRequest request,
+            Authentication authentication
     ) {
-        return administracionEmpleadoService.actualizarEmpleado(empleadoId, request);
+        return administracionEmpleadoService.actualizarEmpleado(empleadoId, request, authentication.getName());
     }
+    @ExceptionHandler(DiscordRangoException.class)
+    public ResponseEntity<Map<String, String>> errorSincronizacion(DiscordRangoException e) {
+        return ResponseEntity.status(e.getStatus()).body(Map.of("message", e.getMessage()));
+    }
+
     @PutMapping("/empleados/{empleadoId}/fechas")
     public EmpleadoAdminResponse actualizarFechas(
             @PathVariable Long empleadoId,

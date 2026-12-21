@@ -7,7 +7,6 @@ import com.taller.backend.entity.Rango;
 import com.taller.backend.repository.EmpleadoRepository;
 import com.taller.backend.repository.RangoRepository;
 
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -33,6 +32,9 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -55,10 +57,10 @@ public class SecurityConfig {
     private final OAuth2AuthorizedClientService authorizedClientService;
     private final JwtService jwtService;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
-    private final DiscordLoginHandoff loginHandoff;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate;
+    private final TransactionTemplate transaccionLogin;
 
     @Value("${discord.guild-id}")
     private String discordGuildId;
@@ -81,14 +83,18 @@ public class SecurityConfig {
             OAuth2AuthorizedClientService authorizedClientService,
             JwtService jwtService,
             JwtAuthenticationFilter jwtAuthenticationFilter,
-            DiscordLoginHandoff loginHandoff
+            PlatformTransactionManager transactionManager
     ) {
         this.empleadoRepository = empleadoRepository;
         this.rangoRepository = rangoRepository;
         this.authorizedClientService = authorizedClientService;
         this.jwtService = jwtService;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
-        this.loginHandoff = loginHandoff;
+        this.transaccionLogin = new TransactionTemplate(transactionManager);
+        var factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(5000);
+        factory.setReadTimeout(7000);
+        this.restTemplate = new RestTemplate(factory);
     }
 
     @Bean
@@ -204,8 +210,7 @@ public class SecurityConfig {
                                                         + "no se pudo obtener discordId"
                                         );
 
-                                        escribirRedireccionLogin(
-                                                request,
+                                        escribirRespuestaPopup(
                                                 response,
                                                 null
                                         );
@@ -231,112 +236,11 @@ public class SecurityConfig {
                                                             .getTokenValue()
                                                     : null;
 
-                                    DiscordMemberData memberData =
-                                            obtenerMiembroDiscordConBot(
-                                                    discordId
-                                            );
-
-                                    boolean tieneRolEmpleado =
-                                            memberData != null
-                                                    && memberData
-                                                            .roleIds()
-                                                            .contains(
-                                                                    empleadoRoleId
-                                                            );
-
-                                    if (
-                                            !tieneRolEmpleado
-                                                    && accessToken != null
-                                                    && !accessToken.isBlank()
-                                    ) {
-
-                                        tieneRolEmpleado =
-                                                usuarioTieneRolEmpleadoConOAuth(
-                                                        accessToken
-                                                );
-                                    }
-
-                                    if (!tieneRolEmpleado) {
-
-                                        System.err.println(
-                                                "LOGIN DENEGADO: "
-                                                        + "usuario sin rol Empleado. "
-                                                        + "Discord ID: "
-                                                        + discordId
-                                        );
-
-                                        escribirRedireccionLogin(
-                                                request,
-                                                response,
-                                                null
-                                        );
-
-                                        return;
-                                    }
-
-                                    Empleado empleado =
-                                            empleadoRepository
-                                                    .findByDiscordId(
-                                                            discordId
-                                                    )
-                                                    .orElseGet(
-                                                            () ->
-                                                                    crearEmpleadoDesdeDiscord(
-                                                                            discordId,
-                                                                            username
-                                                                    )
-                                                    );
-
-                                    actualizarEmpleadoDesdeDiscord(
-                                            empleado,
-                                            memberData,
-                                            username
-                                    );
-
-                                    /*
-                                     * Un empleado desactivado puede autenticarse
-                                     * correctamente en Discord, pero no debe
-                                     * recibir un JWT de la aplicación.
-                                     */
-                                    if (
-                                            !Boolean.TRUE.equals(
-                                                    empleado.getActivo()
-                                            )
-                                    ) {
-
-                                        Map<String, Object> userInactivo =
-                                                new HashMap<>();
-
-                                        userInactivo.put(
-                                                "activo",
-                                                false
-                                        );
-
-                                        escribirRedireccionLogin(
-                                                request,
-                                                response,
-                                                userInactivo
-                                        );
-
-                                        return;
-                                    }
-
-                                    Map<String, Object> user =
-                                            crearRespuestaUsuario(
-                                                    empleado,
-                                                    discordId,
-                                                    username,
-                                                    avatar
-                                            );
-
-                                    escribirRedireccionLogin(
-                                            request,
-                                            response,
-                                            user
-                                    );
+                                    Map<String, Object> user = transaccionLogin.execute(status ->
+                                            sincronizarLogin(discordId, username, avatar, accessToken));
+                                    escribirRespuestaPopup(response, user);
                                 }
-                        ).failureHandler((request, response, exception) ->
-                                escribirRedireccionLogin(request, response, null))
+                        )
                 );
 
         http.addFilterBefore(
@@ -345,6 +249,35 @@ public class SecurityConfig {
         );
 
         return http.build();
+    }
+
+    /**
+     * Leemos Discord después de adquirir el mismo bloqueo utilizado por Administración.
+     * Así un inicio de sesión concurrente no restaura el rango anterior de un ascenso.
+     */
+    private Map<String, Object> sincronizarLogin(String discordId, String username, String avatar, String accessToken) {
+        Optional<Empleado> existente = empleadoRepository.findByDiscordIdForUpdate(discordId);
+        DiscordMemberData memberData = obtenerMiembroDiscordConBot(discordId);
+
+        boolean tieneRolEmpleado = memberData != null && memberData.roleIds().contains(empleadoRoleId);
+        if (!tieneRolEmpleado && accessToken != null && !accessToken.isBlank()) {
+            tieneRolEmpleado = usuarioTieneRolEmpleadoConOAuth(accessToken);
+        }
+        if (!tieneRolEmpleado) {
+            System.err.println("LOGIN DENEGADO: usuario sin rol Empleado. Discord ID: " + discordId);
+            return null;
+        }
+
+        Empleado empleado = existente.orElseGet(() -> crearEmpleadoDesdeDiscord(discordId, username));
+        actualizarEmpleadoDesdeDiscord(empleado, memberData, username);
+        // Un empleado despedido no recibe un JWT aunque conserve el rol de Discord.
+        if (!Boolean.TRUE.equals(empleado.getActivo())) {
+            Map<String, Object> userInactivo = new HashMap<>();
+            userInactivo.put("activo", false);
+            return userInactivo;
+        }
+
+        return crearRespuestaUsuario(empleado, discordId, username, avatar);
     }
 
     private DiscordMemberData obtenerMiembroDiscordConBot(
@@ -974,34 +907,45 @@ public class SecurityConfig {
         return user;
     }
 
-    private void escribirRedireccionLogin(
-            HttpServletRequest request,
+    private void escribirRespuestaPopup(
             HttpServletResponse response,
             Map<String, Object> user
     ) throws IOException {
-        var session = request.getSession(false);
-        String challenge = session == null ? null :
-                (String) session.getAttribute(DiscordLoginHandoff.CHALLENGE_ATTRIBUTE);
 
-        // OAuth2 solo se utiliza para iniciar sesión. La API sigue usando JWT.
-        if (session != null) {
-            session.invalidate();
-        }
-        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        response.setContentType(
+                "text/html;charset=UTF-8"
+        );
 
-        String fragment;
-        if (user == null) {
-            fragment = "error=denied";
-        } else if (Boolean.FALSE.equals(user.get("activo"))) {
-            fragment = "error=inactive";
-        } else {
-            String code = loginHandoff.issue(challenge, user);
-            fragment = code == null ? "error=expired" : "code=" + code;
-        }
+        String json =
+                objectMapper.writeValueAsString(
+                        user
+                );
 
-        response.setHeader("Cache-Control", "no-store");
-        response.setHeader("Referrer-Policy", "no-referrer");
-        response.sendRedirect(frontendUrl.replaceAll("/+$", "") + "/login/callback#" + fragment);
+        response.getWriter().write(
+                """
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Login completado</title>
+                </head>
+                <body>
+                    <script>
+                        if (window.opener) {
+                            window.opener.postMessage(%s, "%s");
+                            window.close();
+                        } else {
+                            document.body.innerText =
+                                "Login completado. Puedes cerrar esta ventana.";
+                        }
+                    </script>
+                </body>
+                </html>
+                """.formatted(
+                        json,
+                        frontendUrl
+                )
+        );
     }
 
     private String normalizar(

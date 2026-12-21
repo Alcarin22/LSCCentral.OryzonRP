@@ -169,6 +169,7 @@
                         class="btn btn-danger"
                         *ngIf="empleado.activo"
                         (click)="toggleActivo(empleado)"
+                        [disabled]="sincronizandoRangos.has(empleado.id)"
                       >
                         Despedir
                       </button>
@@ -178,6 +179,7 @@
                         class="btn btn-primary"
                         *ngIf="!empleado.activo"
                         (click)="toggleActivo(empleado)"
+                        [disabled]="sincronizandoRangos.has(empleado.id)"
                       >
                         Reactivar
                       </button>
@@ -218,14 +220,15 @@
                           <span>Cambiar rango</span>
 
                           <select
-                            [ngModel]="empleado.rangoId"
-                            (ngModelChange)="cambiarRango(empleado, $event)"
+                            [disabled]="!empleado.activo || sincronizandoRangos.has(empleado.id)"
+                            (change)="cambiarRango(empleado, $event)"
                             (click)="$event.stopPropagation()"
                           >
-                            <option *ngFor="let rango of rangos" [value]="rango.id">
+                            <option *ngFor="let rango of rangos" [value]="rango.id" [selected]="rango.id === empleado.rangoId">
                               {{ rango.nombre }} · Nivel {{ rango.nivel }}
                             </option>
                           </select>
+                          <span *ngIf="sincronizandoRangos.has(empleado.id)" role="status">Sincronizando con Discord…</span>
                         </div>
 
                         <div class="admin-detail-item">

@@ -81,6 +81,7 @@ export class AdministracionComponent implements OnInit {
   errorPrimas = '';
 
   empleadoAbiertoId: number | null = null;
+  sincronizandoRangos = new Set<number>();
 
   constructor(
     private sessionService: SessionService,
@@ -255,29 +256,39 @@ export class AdministracionComponent implements OnInit {
     return this.empleadoAbiertoId === empleado.id;
   }
 
-  cambiarRango(empleado: EmpleadoAdmin, rangoIdValue: string | number): void {
-    const rangoId = Number(rangoIdValue);
+  cambiarRango(empleado: EmpleadoAdmin, evento: Event): void {
+    const selector = evento.target as HTMLSelectElement;
+    const rangoId = Number(selector.value);
 
-    if (!rangoId || rangoId === empleado.rangoId) return;
+    // Mantener el valor confirmado hasta recibir la respuesta del backend.
+    selector.value = String(empleado.rangoId);
+    if (!rangoId || rangoId === empleado.rangoId || !empleado.activo ||
+        this.sincronizandoRangos.has(empleado.id)) return;
 
     const rango = this.rangos.find(r => r.id === rangoId);
-
     const confirmar = confirm(
-      `¿Cambiar el rango de "${empleado.nombre}" a "${rango?.nombre ?? 'nuevo rango'}"?`
+      `¿Cambiar el rango de "${empleado.nombre}" a "${rango?.nombre ?? 'nuevo rango'}"? Se actualizará también en Discord.`
     );
-
     if (!confirmar) return;
 
+    this.sincronizandoRangos.add(empleado.id);
     this.adminService.actualizarEmpleado(empleado.id, {
       rangoId,
       activo: null
     }).subscribe({
       next: (actualizado) => {
-        this.actualizarEmpleadoEnLista(actualizado);
+        this.zone.run(() => {
+          this.sincronizandoRangos.delete(empleado.id);
+          this.actualizarEmpleadoEnLista(actualizado);
+        });
       },
       error: (error) => {
-        console.error('Error cambiando rango:', error);
-        alert('No se pudo cambiar el rango del empleado.');
+        this.zone.run(() => {
+          this.sincronizandoRangos.delete(empleado.id);
+          selector.value = String(empleado.rangoId);
+          this.cdr.detectChanges();
+        });
+        alert(error?.error?.message || 'No se pudo confirmar el cambio de rango. Revisa los roles de Discord antes de volver a intentarlo.');
       }
     });
   }
