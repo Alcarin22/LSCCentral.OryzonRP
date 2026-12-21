@@ -9,6 +9,10 @@ import com.taller.backend.repository.RangoRepository;
 
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -40,7 +44,6 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.io.IOException;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -52,6 +55,8 @@ import java.util.Optional;
 @Configuration
 public class SecurityConfig {
 
+    private static final Logger LOG = LoggerFactory.getLogger(SecurityConfig.class);
+
     private final EmpleadoRepository empleadoRepository;
     private final RangoRepository rangoRepository;
     private final OAuth2AuthorizedClientService authorizedClientService;
@@ -61,6 +66,7 @@ public class SecurityConfig {
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final RestTemplate restTemplate;
     private final TransactionTemplate transaccionLogin;
+    private final DiscordLoginFlow flujoLogin;
 
     @Value("${discord.guild-id}")
     private String discordGuildId;
@@ -83,7 +89,8 @@ public class SecurityConfig {
             OAuth2AuthorizedClientService authorizedClientService,
             JwtService jwtService,
             JwtAuthenticationFilter jwtAuthenticationFilter,
-            PlatformTransactionManager transactionManager
+            PlatformTransactionManager transactionManager,
+            DiscordLoginFlow flujoLogin
     ) {
         this.empleadoRepository = empleadoRepository;
         this.rangoRepository = rangoRepository;
@@ -91,6 +98,7 @@ public class SecurityConfig {
         this.jwtService = jwtService;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.transaccionLogin = new TransactionTemplate(transactionManager);
+        this.flujoLogin = flujoLogin;
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(5000);
         factory.setReadTimeout(7000);
@@ -120,6 +128,8 @@ public class SecurityConfig {
                                 "/login/**",
                                 "/error"
                         ).permitAll()
+
+                        .requestMatchers(HttpMethod.POST, "/api/auth/discord/exchange").permitAll()
 
                         // Permisos administrativos específicos (JWT)
                         .requestMatchers("/api/admin/empleados/**").hasAuthority("EMPLEADOS")
@@ -170,12 +180,29 @@ public class SecurityConfig {
                         )
                 )
                 .oauth2Login(oauth ->
-                        oauth.successHandler(
+                        oauth.failureHandler((request, response, exception) -> {
+                            // No registrar URL de callback, códigos, tokens ni mensajes del proveedor.
+                            String tipo = exception.getClass().getSimpleName();
+                            if (exception instanceof OAuth2AuthenticationException oauthError) {
+                                String codigo = oauthError.getError().getErrorCode();
+                                if (codigo != null && codigo.matches("[a-zA-Z0-9_-]{1,80}")) {
+                                    tipo = codigo;
+                                }
+                            }
+                            LOG.warn("Fallo OAuth Discord: {}", tipo);
+                            flujoLogin.fallar(request, response, "oauth");
+                        }).successHandler(
                                 (
                                         request,
                                         response,
                                         authentication
                                 ) -> {
+
+                                    String reto = flujoLogin.consumirInicio(request);
+                                    if (reto == null) {
+                                        flujoLogin.fallar(request, response, "sesion");
+                                        return;
+                                    }
 
                                     OAuth2AuthenticationToken oauthToken =
                                             (OAuth2AuthenticationToken)
@@ -210,10 +237,7 @@ public class SecurityConfig {
                                                         + "no se pudo obtener discordId"
                                         );
 
-                                        escribirRespuestaPopup(
-                                                response,
-                                                null
-                                        );
+                                        flujoLogin.completar(response, reto, null);
 
                                         return;
                                     }
@@ -236,9 +260,14 @@ public class SecurityConfig {
                                                             .getTokenValue()
                                                     : null;
 
-                                    Map<String, Object> user = transaccionLogin.execute(status ->
-                                            sincronizarLogin(discordId, username, avatar, accessToken));
-                                    escribirRespuestaPopup(response, user);
+                                    try {
+                                        Map<String, Object> user = transaccionLogin.execute(status ->
+                                                sincronizarLogin(discordId, username, avatar, accessToken));
+                                        flujoLogin.completar(response, reto, user);
+                                    } catch (RuntimeException e) {
+                                        LOG.error("Error interno al finalizar login Discord: {}", e.getClass().getSimpleName());
+                                        flujoLogin.fallar(request, response, "interno");
+                                    }
                                 }
                         )
                 );
@@ -905,47 +934,6 @@ public class SecurityConfig {
         );
 
         return user;
-    }
-
-    private void escribirRespuestaPopup(
-            HttpServletResponse response,
-            Map<String, Object> user
-    ) throws IOException {
-
-        response.setContentType(
-                "text/html;charset=UTF-8"
-        );
-
-        String json =
-                objectMapper.writeValueAsString(
-                        user
-                );
-
-        response.getWriter().write(
-                """
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <meta charset="UTF-8">
-                    <title>Login completado</title>
-                </head>
-                <body>
-                    <script>
-                        if (window.opener) {
-                            window.opener.postMessage(%s, "%s");
-                            window.close();
-                        } else {
-                            document.body.innerText =
-                                "Login completado. Puedes cerrar esta ventana.";
-                        }
-                    </script>
-                </body>
-                </html>
-                """.formatted(
-                        json,
-                        frontendUrl
-                )
-        );
     }
 
     private String normalizar(
