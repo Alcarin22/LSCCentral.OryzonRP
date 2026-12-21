@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 
@@ -16,7 +16,7 @@ import { ToastService } from '../../core/services/toast.service';
 })
 export class LoginComponent implements OnInit {
   private static readonly VERIFIER_KEY = 'lsc.discord.login.verifier';
-  loading = false;
+  readonly loading = signal(false);
 
   constructor(
     private router: Router,
@@ -52,12 +52,12 @@ export class LoginComponent implements OnInit {
       return;
     }
 
-    this.loading = true;
+    this.loading.set(true);
     this.http.post<SessionEmpleado>(`${environment.backendUrl}/api/auth/discord/exchange`, {
       code, verifier
     }).subscribe({
       next: (user) => {
-        this.loading = false;
+        this.loading.set(false);
         if (!user || user.activo !== true || !user.token || !user.rango) {
           this.sessionService.logout();
           this.toastService.error('No se pudo validar la sesión.');
@@ -70,7 +70,7 @@ export class LoginComponent implements OnInit {
         this.cdr.markForCheck();
       },
       error: () => {
-        this.loading = false;
+        this.loading.set(false);
         this.toastService.error('No se pudo completar el inicio de sesión. Vuelve a intentarlo.');
         this.cdr.markForCheck();
       }
@@ -78,8 +78,8 @@ export class LoginComponent implements OnInit {
   }
 
   async loginWithDiscord(): Promise<void> {
-    if (this.loading) return;
-    this.loading = true;
+    if (this.loading()) return;
+    this.loading.set(true);
     try {
       // Un secreto de 256 bits que nunca sale por la URL vincula el canje a esta pestaña.
       const random = crypto.getRandomValues(new Uint8Array(32));
@@ -92,7 +92,7 @@ export class LoginComponent implements OnInit {
         `${environment.backendUrl}/oauth2/iniciar?challenge=${encodeURIComponent(challenge)}`
       );
     } catch {
-      this.loading = false;
+      this.loading.set(false);
       this.toastService.error('No se pudo iniciar la autenticación segura con Discord.');
       this.cdr.markForCheck();
     }
